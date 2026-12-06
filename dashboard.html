@@ -405,7 +405,7 @@
         const parametrosUTM = new URLSearchParams(window.location.search);
         const limpiarUTM = (valor) => {
           const limpio = String(valor || '').toLowerCase().trim()
-            .replace(/[^\\p{L}\\p{N}._-]/gu, '').slice(0, 50);
+            .replace(/[^\p{L}\p{N}._-]/gu, '').slice(0, 50);
           return limpio || null;
         };
         const { error } = await supabaseClient.from('visitas').insert({
