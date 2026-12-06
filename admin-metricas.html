@@ -89,6 +89,11 @@
       </div>
 
       <article class="card">
+        <div class="card-head"><h2>Visitas por fuente</h2><span class="hint">Máximo 15 fuentes</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Fuente</th><th>Medio</th><th>Visitas</th><th>Únicos</th></tr></thead><tbody id="sourceVisits"><tr><td colspan="4" class="empty">Cargando…</td></tr></tbody></table></div>
+      </article>
+
+      <article class="card">
         <div class="card-head"><h2>Últimos registros</h2><span class="hint">Hasta 20 usuarios · sin mostrar correos</span></div>
         <div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Fecha de registro</th></tr></thead><tbody id="users"></tbody></table></div>
       </article>
@@ -162,6 +167,44 @@
         users.forEach(user=>{const tr=document.createElement('tr'),name=document.createElement('td'),date=document.createElement('td');name.textContent=user.nombre||'Usuario';date.textContent=user.fecha_registro?dateFmt.format(new Date(user.fecha_registro)):'—';tr.append(name,date);body.append(tr);});
       }
 
+      async function loadSourceMetrics(days) {
+        const body = $('sourceVisits');
+        try {
+          const { data, error } = await client.rpc('metricas_admin_fuentes', { dias: days });
+          if (error) throw error;
+          body.replaceChildren();
+          if (!Array.isArray(data) || data.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 4;
+            cell.className = 'empty';
+            cell.textContent = 'Sin visitas en este periodo';
+            row.append(cell);
+            body.append(row);
+            return;
+          }
+          data.slice(0, 15).forEach(item => {
+            const row = document.createElement('tr');
+            [item.fuente, item.medio, fmt.format(safeNumber(item.visitas)), fmt.format(safeNumber(item.visitantes_unicos))]
+              .forEach(value => {
+                const cell = document.createElement('td');
+                cell.textContent = String(value ?? '—');
+                row.append(cell);
+              });
+            body.append(row);
+          });
+        } catch (error) {
+          body.replaceChildren();
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 4;
+          cell.className = 'empty';
+          cell.textContent = 'No se pudo cargar';
+          row.append(cell);
+          body.append(row);
+        }
+      }
+
       async function loadMetrics() {
         if(busy)return;busy=true;$('refresh').disabled=true;clearNotice();
         try{
@@ -184,6 +227,7 @@
           renderBars('sources',data.procedencia_top10||[],'dominio','visitantes_unicos');
           renderBars('pages',data.paginas_top10||[],'pagina','visitas');
           renderUsers(data.ultimos_20_usuarios||[]);
+          await loadSourceMetrics(days);
           showDashboard();
         }catch(error){notice(error.message||'No se pudieron cargar las métricas.');}
         finally{busy=false;$('refresh').disabled=false;}
