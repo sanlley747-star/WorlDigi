@@ -402,12 +402,20 @@
         const visitorId = getDashboardVisitorId();
         const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
           (window.matchMedia && window.matchMedia('(max-width: 767px)').matches);
+        const parametrosUTM = new URLSearchParams(window.location.search);
+        const limpiarUTM = (valor) => {
+          const limpio = String(valor || '').toLowerCase().trim()
+            .replace(/[^\\p{L}\\p{N}._-]/gu, '').slice(0, 50);
+          return limpio || null;
+        };
         const { error } = await supabaseClient.from('visitas').insert({
           visitor_id: visitorId,
           pagina: 'dashboard.html',
           referrer: (document.referrer || '').slice(0, 300) || null,
           es_movil: Boolean(isMobile),
-          user_id: userId || null
+          user_id: userId || null,
+          utm_source: limpiarUTM(parametrosUTM.get('utm_source')),
+          utm_medium: limpiarUTM(parametrosUTM.get('utm_medium'))
         });
         if (error) console.warn('No se pudo registrar la visita al dashboard:', error.message);
       } catch (error) {
