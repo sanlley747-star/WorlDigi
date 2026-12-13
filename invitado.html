@@ -96,7 +96,7 @@
     const article=document.createElement('article');article.className='post';
     const head=document.createElement('div');head.className='post-head';
     const avatar=document.createElement('img');avatar.className='avatar';avatar.alt='';
-    avatar.src=safeUrl(post.avatar)||'assets/logo-circle.png';
+    avatar.src=safeUrl(post.avatar||post.avatar_url)||'assets/logo-circle.png';
     const identity=document.createElement('div');
     const author=document.createElement('div');author.className='author';author.textContent=String(post.user_name||'TuNetFy');
     const date=document.createElement('div');date.className='date';date.textContent=dateLabel(post.created_at);
@@ -164,8 +164,7 @@
         ? await client.auth.signUp({email,password,options:{emailRedirectTo:DASHBOARD}})
         : await client.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
-      if(signup&&!result.data.session)message.textContent='Revisa tu correo para confirmar la cuenta. Luego inicia sesión.';
-      else location.replace(DASHBOARD);
+      location.replace(DASHBOARD);
     }catch(err){message.textContent=err.message||'No se pudo autenticar la cuenta.';}
     finally{button.disabled=false;}
   });
