@@ -5,3 +5,4 @@ PostCard.jsx
 *.md
 *.sql
 wrangler.jsonc
+_worker.js
