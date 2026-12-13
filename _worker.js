@@ -131,11 +131,13 @@ function renderPost(post, id) {
     '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
     '<meta name="twitter:image" content="' + escapeHtml(image) + '">',
     "<style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;min-height:100vh;background:#0b1220;color:#e5e7eb}main{width:min(100% - 2rem,46rem);margin:3rem auto}article{padding:1.5rem;border:1px solid #263244;border-radius:1rem;background:#111b2b;box-shadow:0 12px 36px #0005}h1{margin:0;font-size:1.25rem;color:#fff}time{display:block;margin-top:.4rem;color:#94a3b8;font-size:.85rem}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:1.5rem 0 0}.cta{display:inline-block;margin-top:1.25rem;padding:.8rem 1.2rem;border-radius:.7rem;background:#2563eb;color:#fff;text-decoration:none;font-weight:650}</style>",
+    '<script>location.replace("/invitado.html?id=' + encodeURIComponent(id) + '" + window.location.search);</script>',
     "</head><body><main><article>",
     "<h1>" + escapeHtml(title) + "</h1>",
     dateHtml,
     '<p class="post-body">' + escapeHtml(content) + "</p>",
     "</article><a class=\"cta\" href=\"https://tunetfy.com/\">Ver más en TuNetFy</a>",
+    '<noscript><p><a href="https://tunetfy.com/invitado.html?id=' + encodeURIComponent(id) + escapeHtml(new URLSearchParams(new URLSearchParams()).toString()) + '">Continuar a la publicación en TuNetFy</a></p></noscript>',
     "</main></body></html>",
   ].join("\n");
 }
