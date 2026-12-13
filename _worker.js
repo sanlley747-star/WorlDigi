@@ -2,6 +2,14 @@ const SUPABASE_URL = "https://aiymadawznadvavzspxj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fL7vTXJ4NLhC2CJs9nPVAg_fvzWbfCY";
 const DEFAULT_OG_IMAGE = "https://tunetfy.com/assets/og-tunetfy.jpg";
 
+function cleanPostText(value) {
+  return String(value ?? "")
+    .replace(/(?:https?:\/\/|www\.)[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[\s|,;:—–-]+$/g, "");
+}
+
 function escapeHtml(value) {
   const entities = {
     "&": "&amp;",
@@ -48,8 +56,9 @@ function notFound() {
 
 function renderPost(post, id) {
   const title = String(post.user_name || "TuNetFy");
-  const content = String(post.content || "");
-  const description = Array.from(content.replace(/\s+/g, " ").trim()).slice(0, 200).join("");
+  const cleanedContent = cleanPostText(post.content);
+  const content = cleanedContent || title;
+  const description = Array.from(content).slice(0, 200).join("");
   const image = safeImageUrl(post.image_url)
     || safeImageUrl(post.avatar_url)
     || DEFAULT_OG_IMAGE;
