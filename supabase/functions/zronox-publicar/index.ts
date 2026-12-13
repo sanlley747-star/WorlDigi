@@ -28,6 +28,45 @@ async function readJson(response: Response): Promise<Json> {
 
 const EXTERNAL_URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
 
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú",
+  Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú",
+  agrave: "à", egrave: "è", igrave: "ì", ograve: "ò", ugrave: "ù",
+  Agrave: "À", Egrave: "È", Igrave: "Ì", Ograve: "Ò", Ugrave: "Ù",
+  acirc: "â", ecirc: "ê", icirc: "î", ocirc: "ô", ucirc: "û",
+  Acirc: "Â", Ecirc: "Ê", Icirc: "Î", Ocirc: "Ô", Ucirc: "Û",
+  atilde: "ã", otilde: "õ", Atilde: "Ã", Otilde: "Õ",
+  auml: "ä", euml: "ë", iuml: "ï", ouml: "ö", uuml: "ü", yuml: "ÿ",
+  Auml: "Ä", Euml: "Ë", Iuml: "Ï", Ouml: "Ö", Uuml: "Ü", Yuml: "Ÿ",
+  ntilde: "ñ", Ntilde: "Ñ", ccedil: "ç", Ccedil: "Ç",
+  iexcl: "¡", iquest: "¿",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+  mdash: "—", ndash: "–", hellip: "…", laquo: "«", raquo: "»",
+  copy: "©", reg: "®", trade: "™", middot: "·", bull: "•",
+};
+
+function decodeHtmlEntitiesOnce(value: unknown): string {
+  return String(value ?? "").replace(
+    /&(?:#(x[0-9a-f]+|[0-9]+)|([a-z][a-z0-9]+));/gi,
+    (entity, numeric: string | undefined, named: string | undefined) => {
+      if (numeric) {
+        const codePoint = numeric[0].toLowerCase() === "x"
+          ? Number.parseInt(numeric.slice(1), 16)
+          : Number.parseInt(numeric, 10);
+        if (
+          !Number.isInteger(codePoint) ||
+          codePoint < 0 ||
+          codePoint > 0x10ffff ||
+          (codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ) return entity;
+        return String.fromCodePoint(codePoint);
+      }
+      return HTML_NAMED_ENTITIES[named.toLowerCase()] ?? entity;
+    },
+  );
+}
+
 function truncateAtWord(value: string, maxChars: number): string {
   const characters = Array.from(value);
   if (characters.length <= maxChars) return value;
@@ -266,7 +305,8 @@ Deno.serve(async (req: Request) => {
       return await fail("TOKEN_PAGINA_NO_DISPONIBLE", "Meta no entregó un token de acceso para la Página seleccionada.", 502);
     }
 
-    const cleanText = cleanPostText(post.content);
+    const decodedText = decodeHtmlEntitiesOnce(post.content);
+    const cleanText = cleanPostText(decodedText);
     const shortenedText = truncateAtWord(cleanText, POST_MESSAGE_MAX_CHARS);
     const message = [shortenedText, POST_CALL_TO_ACTION].filter(Boolean).join("\n\n");
     const link = `https://tunetfy.com/p/${postId}?src=fb`;
