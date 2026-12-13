@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#050b18">
+  <title>ZRONOX · TuNetFy</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#050b18;--panel:#0d1728;--panel2:#111f34;--line:#24354d;--cyan:#12cfe3;--blue:#3b82f6;--white:#f8fafc;--muted:#94a3b8;--green:#22c55e;--red:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 15% 0%,#10223b 0,transparent 42%),var(--bg);color:var(--white);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    button,input{font:inherit}button{cursor:pointer}
+    .shell{width:min(1120px,100%);margin:auto;padding:26px clamp(16px,3vw,42px) 48px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}.brand img{width:42px;height:42px;object-fit:contain}.brand h1{font-size:20px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.04em}.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .actions{display:flex;align-items:center;gap:9px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--white);border-radius:9px;padding:9px 13px;text-decoration:none}.btn.primary{background:var(--blue);border-color:var(--blue);font-weight:700}.btn:hover{filter:brightness(1.13)}
+    .notice{display:none;margin:0 0 18px;padding:12px 15px;border:1px solid #7f3340;background:#341721;color:#fecdd3;border-radius:10px}.notice.show{display:block}.notice.ok{border-color:#176b48;background:#0d3025;color:#bbf7d0}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+    .card{background:linear-gradient(145deg,#101e32,#0b1525);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}
+    .kpi-label{color:var(--muted);font-size:12px;font-weight:600}.kpi-value{font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.05em;margin-top:6px}.kpi-foot{font-size:11px;color:var(--muted);margin-top:2px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.section-head h2{font-size:14px;margin:0;font-weight:750}.hint{color:var(--muted);font-size:11px}
+    .search-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#07101e;color:var(--white);outline:none}.search:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #12cfe322}
+    .list{display:grid;gap:9px}.account{display:flex;align-items:center;gap:13px;padding:12px 14px;background:#0a1423;border:1px solid #1d3049;border-radius:11px;min-width:0}.avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#1d3049}.identity{min-width:0;flex:1}.name{font-weight:700;color:#f8fafc;overflow-wrap:anywhere}.email{color:var(--muted);font-size:11px;overflow-wrap:anywhere}.post-count{color:#cbd5e1;font-size:11px;margin-top:2px}.toggle-area{display:flex;align-items:center;gap:10px;flex:0 0 auto}.state-label{font-size:11px;color:var(--muted);min-width:68px;text-align:right}.switch{width:44px;height:25px;border:1px solid #475569;border-radius:999px;background:#334155;position:relative;transition:background .15s,border-color .15s;padding:0}.switch::after{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .15s}.switch[aria-checked="true"]{background:#15803d;border-color:#22c55e}.switch[aria-checked="true"]::after{transform:translateX(19px)}.switch:disabled{opacity:.55;cursor:wait}
+    .empty{color:var(--muted);padding:24px 8px;text-align:center;font-size:12px;border:1px dashed #263b56;border-radius:11px}
+    .pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.pagination .btn{padding:7px 12px}.pagination .btn:disabled{opacity:.4;cursor:not-allowed}
+    .future{min-height:110px;display:grid;align-content:center;gap:4px}.future h2{margin:0;font-size:14px}.future p{margin:0;color:var(--muted);font-size:12px}
+    .footer{margin-top:24px;text-align:center;color:#64748b;font-size:11px}
+    @media(max-width:600px){.shell{padding:16px 13px 32px}.top{align-items:flex-start;flex-wrap:wrap}.actions{width:100%;justify-content:flex-start}.brand h1{font-size:18px}.stats{gap:9px}.card{padding:13px}.kpi-value{font-size:27px}.account{padding:10px;gap:9px}.avatar{width:36px;height:36px;flex-basis:36px}.toggle-area{gap:6px}.state-label{min-width:58px;font-size:10px}.email{font-size:10px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <img src="assets/logo.png" alt="TuNetFy" onerror="this.style.display='none'">
+        <div><h1>ZRONOX</h1><p>Administración de cuentas públicas · TuNetFy</p></div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="dashboard.html">Volver a TuNetFy</a>
+        <button class="btn" id="logout" type="button">Salir</button>
+      </div>
+    </header>
+
+    <div id="notice" class="notice" role="alert" aria-live="polite"></div>
+
+    <section class="stats" aria-label="Resumen de cuentas públicas">
+      <article class="card"><div class="kpi-label">Cuentas activas</div><div class="kpi-value" id="activeAccounts">—</div><div class="kpi-foot">Cuentas habilitadas para páginas públicas</div></article>
+      <article class="card"><div class="kpi-label">Posts de cuentas activas</div><div class="kpi-value" id="activePosts">—</div><div class="kpi-foot">Publicaciones de las cuentas habilitadas</div></article>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><h2>Cuentas</h2><span class="hint" id="resultCount">Cargando…</span></div>
+      <div class="search-row">
+        <input class="search" id="search" type="search" autocomplete="off" placeholder="Buscar por nombre, usuario o correo" aria-label="Buscar cuentas">
+      </div>
+      <div class="list" id="accountList" aria-live="polite"><div class="empty">Cargando cuentas…</div></div>
+      <div class="pagination">
+        <span class="hint" id="pageLabel">Página 1</span>
+        <div class="actions">
+          <button class="btn" id="previous" type="button" disabled>Anterior</button>
+          <button class="btn" id="next" type="button" disabled>Siguiente</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card future" style="margin-top:16px">
+      <h2>Métricas (próximamente)</h2>
+      <p>El seguimiento de rendimiento de ZRONOX estará disponible en una etapa posterior.</p>
+    </section>
+
+    <footer class="footer">TuNetFy · ZRONOX · Panel privado</footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SUPABASE_URL = 'https://aiymadawznadvavzspxj.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_fL7vTXJ4NLhC2CJs9nPVAg_fvzWbfCY';
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const $ = (id) => document.getElementById(id);
+      const PAGE_SIZE = 50;
+      const numberFormat = new Intl.NumberFormat('es-DO');
+      let pageOffset = 0;
+      let currentSearch = '';
+      let searchTimer = null;
+      let busy = false;
+
+      function redirectHome() {
+        window.location.replace('/');
+      }
+
+      function notice(message, success = false) {
+        const element = $('notice');
+        element.textContent = message;
+        element.classList.toggle('ok', success);
+        element.classList.add('show');
+      }
+
+      function clearNotice() {
+        $('notice').textContent = '';
+        $('notice').classList.remove('show', 'ok');
+      }
+
+      async function verifyAdministrator() {
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError || !sessionData?.session) {
+          redirectHome();
+          return false;
+        }
+
+        const { data, error } = await client.rpc('es_admin');
+        if (error || data !== true) {
+          redirectHome();
+          return false;
+        }
+        return true;
+      }
+
+      async function listAccounts(search, limit, offset) {
+        const { data, error } = await client.rpc('zronox_listar_cuentas', {
+          p_buscar: search || null,
+          p_limite: limit,
+          p_desplazar: offset,
+        });
+        if (error) throw error;
+        return Array.isArray(data) ? data : [];
+      }
+
+      async function refreshCounters() {
+        let offset = 0;
+        let activeAccounts = 0;
+        let activePosts = 0;
+        while (offset < 100000) {
+          const rows = await listAccounts(null, 200, offset);
+          for (const row of rows) {
+            if (row.activa === true) {
+              activeAccounts += 1;
+              activePosts += Number(row.total_posts) || 0;
+            }
+          }
+          offset += rows.length;
+          if (rows.length < 200) break;
+        }
+        $('activeAccounts').textContent = numberFormat.format(activeAccounts);
+        $('activePosts').textContent = numberFormat.format(activePosts);
+      }
+
+      function safeAvatar(value) {
+        if (typeof value !== 'string' || !value.trim()) return '';
+        try {
+          const parsed = new URL(value, window.location.origin);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+        } catch {
+          return '';
+        }
+      }
+
+      function createAccountRow(account) {
+        const row = document.createElement('article');
+        row.className = 'account';
+
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.alt = '';
+        avatar.loading = 'lazy';
+        avatar.src = safeAvatar(account.avatar) || 'assets/logo-circle.png';
+        avatar.addEventListener('error', () => {
+          avatar.src = 'assets/logo-circle.png';
+        }, { once: true });
+
+        const identity = document.createElement('div');
+        identity.className = 'identity';
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = account.user_name || account.user_email || 'Cuenta';
+        const email = document.createElement('div');
+        email.className = 'email';
+        email.textContent = account.user_email || '';
+        const posts = document.createElement('div');
+        posts.className = 'post-count';
+        posts.textContent = numberFormat.format(Number(account.total_posts) || 0) + ' posts';
+        identity.append(name, email, posts);
+
+        const toggleArea = document.createElement('div');
+        toggleArea.className = 'toggle-area';
+        const state = document.createElement('span');
+        state.className = 'state-label';
+        state.textContent = account.activa ? 'Activa' : 'Inactiva';
+
+        const toggle = document.createElement('button');
+        toggle.className = 'switch';
+        toggle.type = 'button';
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-label', 'Publicación pública para ' + (account.user_name || account.user_email));
+        toggle.setAttribute('aria-checked', account.activa ? 'true' : 'false');
+        toggle.addEventListener('click', () => changeAccountState(account, !account.activa, toggle, state));
+
+        toggleArea.append(state, toggle);
+        row.append(avatar, identity, toggleArea);
+        return row;
+      }
+
+      async function renderAccounts() {
+        const list = $('accountList');
+        list.replaceChildren();
+        const rows = await listAccounts(currentSearch, PAGE_SIZE, pageOffset);
+        if (rows.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = currentSearch ? 'No se encontraron cuentas.' : 'No hay cuentas registradas.';
+          list.append(empty);
+        } else {
+          for (const account of rows) list.append(createAccountRow(account));
+        }
+
+        $('resultCount').textContent = numberFormat.format(rows.length) + ' cuentas en esta página';
+        $('pageLabel').textContent = 'Página ' + (Math.floor(pageOffset / PAGE_SIZE) + 1);
+        $('previous').disabled = pageOffset === 0;
+        $('next').disabled = rows.length < PAGE_SIZE;
+      }
+
+      async function changeAccountState(account, nextState, toggle, stateLabel) {
+        if (busy) return;
+        busy = true;
+        toggle.disabled = true;
+        clearNotice();
+        try {
+          const { error } = await client.rpc('zronox_set_cuenta', {
+            p_email: account.user_email,
+            p_activa: nextState,
+          });
+          if (error) throw error;
+          notice((nextState ? 'Cuenta activada: ' : 'Cuenta desactivada: ') + account.user_email, true);
+          await Promise.all([refreshCounters(), renderAccounts()]);
+        } catch (error) {
+          notice('No se pudo actualizar la cuenta. ' + (error?.message || 'Error desconocido.'));
+          toggle.disabled = false;
+        } finally {
+          busy = false;
+        }
+      }
+
+      async function refreshAll() {
+        if (busy) return;
+        busy = true;
+        $('accountList').replaceChildren();
+        const loading = document.createElement('div');
+        loading.className = 'empty';
+        loading.textContent = 'Actualizando cuentas…';
+        $('accountList').append(loading);
+        clearNotice();
+        try {
+          await Promise.all([refreshCounters(), renderAccounts()]);
+        } catch (error) {
+          notice('No se pudieron cargar las cuentas. ' + (error?.message || 'Error desconocido.'));
+        } finally {
+          busy = false;
+        }
+      }
+
+      $('search').addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+          currentSearch = $('search').value.trim();
+          pageOffset = 0;
+          refreshAll();
+        }, 250);
+      });
+
+      $('previous').addEventListener('click', () => {
+        pageOffset = Math.max(0, pageOffset - PAGE_SIZE);
+        refreshAll();
+      });
+
+      $('next').addEventListener('click', () => {
+        pageOffset += PAGE_SIZE;
+        refreshAll();
+      });
+
+      $('logout').addEventListener('click', async () => {
+        await client.auth.signOut();
+        redirectHome();
+      });
+
+      client.auth.onAuthStateChange((_event, session) => {
+        if (!session) redirectHome();
+      });
+
+      (async () => {
+        const isAdmin = await verifyAdministrator();
+        if (!isAdmin) return;
+        await refreshAll();
+      })();
+    })();
+  </script>
+</body>
+</html>

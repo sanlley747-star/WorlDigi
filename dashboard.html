@@ -2755,22 +2755,48 @@ document.getElementById('feedHomeButton')?.addEventListener('click', async (even
       if (!button || typeof supabaseClient === 'undefined') return;
 
       let checkId = 0;
+      function removeZronoxButton() {
+        const existing = document.getElementById('navZronoxBtn');
+        if (existing) existing.remove();
+      }
+      function addZronoxButton() {
+        if (document.getElementById('navZronoxBtn')) return;
+        const zronoxButton = document.createElement('button');
+        zronoxButton.id = 'navZronoxBtn';
+        zronoxButton.type = 'button';
+        zronoxButton.className = button.className;
+        zronoxButton.textContent = 'ZRONOX';
+        zronoxButton.addEventListener('click', () => {
+          window.location.href = 'zronox.html';
+        });
+        button.insertAdjacentElement('afterend', zronoxButton);
+      }
+
       async function updateMetricsVisibility(session) {
         const currentCheck = ++checkId;
         button.style.display = 'none';
+        removeZronoxButton();
         if (!session || !session.user) return;
         try {
           const { data, error } = await supabaseClient.rpc('es_admin');
           if (currentCheck !== checkId) return;
-          button.style.display = (!error && data === true) ? 'inline-flex' : 'none';
+          const isAdmin = !error && data === true;
+          button.style.display = isAdmin ? 'inline-flex' : 'none';
+          if (isAdmin) addZronoxButton();
         } catch (error) {
-          if (currentCheck === checkId) button.style.display = 'none';
+          if (currentCheck === checkId) {
+            button.style.display = 'none';
+            removeZronoxButton();
+          }
         }
       }
 
       supabaseClient.auth.getSession().then(({ data }) => {
         updateMetricsVisibility(data && data.session);
-      }).catch(() => { button.style.display = 'none'; });
+      }).catch(() => {
+        button.style.display = 'none';
+        removeZronoxButton();
+      });
 
       supabaseClient.auth.onAuthStateChange((_event, session) => {
         Promise.resolve().then(() => updateMetricsVisibility(session));
