@@ -62,7 +62,7 @@ function decodeHtmlEntitiesOnce(value: unknown): string {
         ) return entity;
         return String.fromCodePoint(codePoint);
       }
-      return HTML_NAMED_ENTITIES[named.toLowerCase()] ?? entity;
+      return HTML_NAMED_ENTITIES[named] ?? HTML_NAMED_ENTITIES[named.toLowerCase()] ?? entity;
     },
   );
 }
