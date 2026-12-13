@@ -3,5 +3,6 @@ supabase/
 PostCard.jsx
 .gitignore
 *.md
+*.sql
 wrangler.jsonc
 _worker.js
