@@ -38,6 +38,7 @@
     .queue-status{font-size:10px;font-weight:750;border-radius:999px;padding:4px 8px;background:#263449;color:#cbd5e1;white-space:nowrap}
     .queue-status.estado-publicado{background:#123c2d;color:#bbf7d0}.queue-status.estado-fallido{background:#451b25;color:#fecdd3}.queue-status.estado-pendiente{background:#3a3015;color:#fde68a}
     .queue-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.queue-error{font-size:11px;color:#fda4af;margin-top:6px;overflow-wrap:anywhere}
+    .auto-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}.auto-field{display:grid;gap:6px;min-width:0}.auto-field label{font-size:11px;color:var(--muted);font-weight:650}.auto-field input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#07101e;color:var(--white)}.auto-switch{border:1px solid #22c55e;background:#14532d;color:#dcfce7;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px;min-width:150px}.auto-switch.paused{border-color:#64748b;background:#263449;color:#e2e8f0}.auto-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.auto-stat{padding:12px;border:1px solid #1d3049;background:#0a1423;border-radius:10px}.auto-stat strong{display:block;font-size:20px}.auto-stat span{font-size:11px;color:var(--muted)}.auto-reason{font-size:12px;color:#fca5a5;margin-top:10px;overflow-wrap:anywhere}@media(max-width:800px){.auto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.auto-stats{grid-template-columns:1fr}.auto-switch{width:100%}}
     .footer{margin-top:24px;text-align:center;color:#64748b;font-size:11px}
     @media(max-width:600px){.shell{padding:16px 13px 32px}.top{align-items:flex-start;flex-wrap:wrap}.actions{width:100%;justify-content:flex-start}.brand h1{font-size:18px}.stats{gap:9px}.card{padding:13px}.kpi-value{font-size:27px}.account{padding:10px;gap:9px}.avatar{width:36px;height:36px;flex-basis:36px}.toggle-area{gap:6px}.state-label{min-width:58px;font-size:10px}.email{font-size:10px}}
   </style>
@@ -75,6 +76,20 @@
           <button class="btn" id="next" type="button" disabled>Siguiente</button>
         </div>
       </div>
+    </section>
+
+    <section class="card" id="automaticSection" style="margin-top:16px" aria-labelledby="automaticTitle">
+      <div class="section-head"><h2 id="automaticTitle">Automático</h2><button class="auto-switch" id="autoToggle" type="button" aria-pressed="false">Activo</button></div>
+      <div class="auto-reason" id="autoReason" aria-live="polite"></div>
+      <div class="auto-grid">
+        <div class="auto-field"><label for="autoInterval">Intervalo (min)</label><input id="autoInterval" type="number" min="1" max="1440" step="1" required></div>
+        <div class="auto-field"><label for="autoMaxDay">Máximo por día</label><input id="autoMaxDay" type="number" min="1" max="500" step="1" required></div>
+        <div class="auto-field"><label for="autoStart">Hora inicio (0–23)</label><input id="autoStart" type="number" min="0" max="23" step="1" required></div>
+        <div class="auto-field"><label for="autoEnd">Hora fin (0–23)</label><input id="autoEnd" type="number" min="0" max="23" step="1" required></div>
+        <div class="auto-field"><label for="autoAge">Antigüedad máxima (h)</label><input id="autoAge" type="number" min="1" max="720" step="1" required></div>
+      </div>
+      <div class="actions"><button class="btn primary" id="saveAuto" type="button">Guardar configuración</button></div>
+      <div class="auto-stats"><div class="auto-stat"><strong id="autoPublished">—</strong><span>Publicados hoy / máximo</span></div><div class="auto-stat"><strong id="autoLast">—</strong><span>Último publicado</span></div><div class="auto-stat"><strong id="autoWindow">—</strong><span>Ventana horaria · zona</span></div></div>
     </section>
 
     <section class="card" style="margin-top:16px" aria-labelledby="publisherTitle">
@@ -216,7 +231,7 @@
         email.textContent = account.user_email || '';
         const posts = document.createElement('div');
         posts.className = 'post-count';
-        posts.textContent = numberFormat.format(Number(account.total_posts) || 0) + ' posts';
+        posts.textContent = numberFormat.format(Number(account.total_posts) || 0) + ' posts' + (account.activa && account.activa_desde ? ' · Activa desde: ' + queueDate(account.activa_desde) : '');
         identity.append(name, email, posts);
 
         const toggleArea = document.createElement('div');
@@ -255,6 +270,34 @@
         $('pageLabel').textContent = 'Página ' + (Math.floor(pageOffset / PAGE_SIZE) + 1);
         $('previous').disabled = pageOffset === 0;
         $('next').disabled = rows.length < PAGE_SIZE;
+      }
+
+      let autoConfig = null;
+      async function refreshAutomatic() {
+        const {data,error}=await client.rpc('zronox_config_obtener'); if(error)throw error; autoConfig=data||null; if(!autoConfig)return;
+        const paused=autoConfig.pausado===true, toggle=$('autoToggle');
+        toggle.textContent=paused?'Pausado':'Activo'; toggle.classList.toggle('paused',paused); toggle.setAttribute('aria-pressed',paused?'true':'false');
+        $('autoReason').textContent=paused?(autoConfig.motivo_pausa||'Pausado manualmente.'):'';
+        $('autoInterval').value=String(autoConfig.intervalo_min??30); $('autoMaxDay').value=String(autoConfig.max_dia??20);
+        $('autoStart').value=String(autoConfig.hora_inicio??6); $('autoEnd').value=String(autoConfig.hora_fin??23); $('autoAge').value=String(autoConfig.max_edad_horas??24);
+        $('autoPublished').textContent=numberFormat.format(Number(autoConfig.publicados_hoy)||0)+' / '+numberFormat.format(Number(autoConfig.max_dia)||20);
+        $('autoLast').textContent=autoConfig.ultimo_publicado?queueDate(autoConfig.ultimo_publicado):'Ninguno';
+        $('autoWindow').textContent=String(autoConfig.hora_inicio)+':00–'+String(autoConfig.hora_fin)+':00 · '+String(autoConfig.zona||'America/Santo_Domingo');
+      }
+      async function saveAutomatic() {
+        const defs=[['autoInterval',1,1440,'intervalo_min'],['autoMaxDay',1,500,'max_dia'],['autoStart',0,23,'hora_inicio'],['autoEnd',0,23,'hora_fin'],['autoAge',1,720,'max_edad_horas']],v={};
+        for(const [id,min,max,key] of defs){const n=Number($(id).value);if(!Number.isInteger(n)||n<min||n>max){$(id).focus();notice('Valor inválido para '+key+'.');return;}v[key]=n;}
+        if(v.hora_inicio===v.hora_fin){notice('La hora de inicio y la hora de fin no pueden ser iguales.');return;}
+        $('saveAuto').disabled=true;
+        try{const {error}=await client.rpc('zronox_config_guardar',{p_pausado:null,p_intervalo_min:v.intervalo_min,p_max_dia:v.max_dia,p_hora_inicio:v.hora_inicio,p_hora_fin:v.hora_fin,p_max_edad_horas:v.max_edad_horas});if(error)throw error;notice('Configuración automática guardada.',true);await refreshAutomatic();}
+        catch(e){notice('No se pudo guardar la configuración. '+(e?.message||'Error desconocido.'));}
+        finally{$('saveAuto').disabled=false;}
+      }
+      async function toggleAutomatic() {
+        if(!autoConfig)return; $('autoToggle').disabled=true;
+        try{const next=!autoConfig.pausado;const {error}=await client.rpc('zronox_config_guardar',{p_pausado:next,p_intervalo_min:null,p_max_dia:null,p_hora_inicio:null,p_hora_fin:null,p_max_edad_horas:null});if(error)throw error;await refreshAutomatic();notice(next?'ZRONOX quedó pausado.':'ZRONOX quedó activo.',true);}
+        catch(e){notice('No se pudo cambiar el estado automático. '+(e?.message||'Error desconocido.'));}
+        finally{$('autoToggle').disabled=false;}
       }
 
       async function changeAccountState(account, nextState, toggle, stateLabel) {
@@ -408,7 +451,7 @@
         $('accountList').append(loading);
         clearNotice();
         try {
-          await Promise.all([refreshCounters(), renderAccounts()]);
+          await Promise.all([refreshCounters(), renderAccounts(), refreshAutomatic()]);
         } catch (error) {
           notice('No se pudieron cargar las cuentas. ' + (error?.message || 'Error desconocido.'));
         } finally {
@@ -436,6 +479,8 @@
       });
 
       $('publishForm').addEventListener('submit', publishTest);
+      $('saveAuto').addEventListener('click', saveAutomatic);
+      $('autoToggle').addEventListener('click', toggleAutomatic);
       $('refreshQueue').addEventListener('click', refreshQueue);
 
       $('logout').addEventListener('click', async () => {
