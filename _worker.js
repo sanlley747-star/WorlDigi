@@ -17,6 +17,30 @@ function truncateAccountName(value, maxChars = 25) {
   return characters.slice(0, maxChars).join("").trimEnd() + "…";
 }
 
+
+function decodeHtmlEntitiesOnce(value) {
+  const named = {
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+    iexcl: "¡", iquest: "¿", cent: "¢", pound: "£", yen: "¥", euro: "€",
+    copy: "©", reg: "®", trade: "™", mdash: "—", ndash: "–", hellip: "…",
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•",
+    aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú",
+    Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú",
+    agrave: "à", egrave: "è", igrave: "ì", ograve: "ò", ugrave: "ù",
+    atilde: "ã", otilde: "õ", ntilde: "ñ", Ntilde: "Ñ",
+    uml: "¨", auml: "ä", euml: "ë", iuml: "ï", ouml: "ö", uuml: "ü",
+    Auml: "Ä", Euml: "Ë", Iuml: "Ï", Ouml: "Ö", Uuml: "Ü",
+    ccedil: "ç", Ccedil: "Ç", szlig: "ß",
+  };
+  return String(value ?? "").replace(/&(#(?:x[0-9a-f]+|[0-9]+)|[a-z][a-z0-9]+);/gi, (entity, code) => {
+    if (code[0] !== "#") return Object.prototype.hasOwnProperty.call(named, code) ? named[code] : entity;
+    const hex = code[1]?.toLowerCase() === "x";
+    const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+    if (!Number.isFinite(point) || point <= 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return "�";
+    try { return String.fromCodePoint(point); } catch { return "\\uFFFD"; }
+  });
+}
+
 function escapeHtml(value) {
   const entities = {
     "&": "&amp;",
@@ -64,7 +88,8 @@ function notFound() {
 function renderPost(post, id) {
   const title = String(post.user_name || "TuNetFy");
   const cardTitle = truncateAccountName(title) + " - " + POST_CARD_CALL_TO_ACTION;
-  const cleanedContent = cleanPostText(post.content);
+  const decodedContent = decodeHtmlEntitiesOnce(post.content);
+  const cleanedContent = cleanPostText(decodedContent);
   const content = cleanedContent || title;
   const description = Array.from(content).slice(0, 200).join("");
   const image = safeImageUrl(post.image_url)
