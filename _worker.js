@@ -20,7 +20,7 @@ function truncateAccountName(value, maxChars = 25) {
 
 function decodeHtmlEntitiesOnce(value) {
   const named = {
-    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\\u00a0",
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
     iexcl: "¡", iquest: "¿", cent: "¢", pound: "£", yen: "¥", euro: "€",
     copy: "©", reg: "®", trade: "™", mdash: "—", ndash: "–", hellip: "…",
     lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•",
@@ -36,7 +36,7 @@ function decodeHtmlEntitiesOnce(value) {
     if (code[0] !== "#") return Object.prototype.hasOwnProperty.call(named, code) ? named[code] : entity;
     const hex = code[1]?.toLowerCase() === "x";
     const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
-    if (!Number.isFinite(point) || point <= 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return "\\uFFFD";
+    if (!Number.isFinite(point) || point <= 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return "�";
     try { return String.fromCodePoint(point); } catch { return "\\uFFFD"; }
   });
 }
