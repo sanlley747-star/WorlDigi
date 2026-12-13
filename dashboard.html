@@ -2801,7 +2801,8 @@ document.getElementById('feedHomeButton')?.addEventListener('click', async (even
       supabaseClient.auth.onAuthStateChange((_event, session) => {
         Promise.resolve().then(() => updateMetricsVisibility(session));
       });
-    })();</script>
+    })();
+  </script>
 
 </body>
 </html>
