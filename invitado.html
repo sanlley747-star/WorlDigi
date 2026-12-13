@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b18">
+  <title>TuNetFy · Publicaciones</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{box-sizing:border-box}html{background:#050b18;color-scheme:dark}body{margin:0;min-height:100vh;background:#050b18;color:#e5e7eb;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{height:62px;position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid #263244;display:flex;align-items:center;padding:0 max(16px,calc((100vw - 760px)/2));box-shadow:0 5px 18px #0006}
+    header img{height:40px;width:auto;object-fit:contain}.wrap{width:min(100% - 24px,680px);margin:24px auto 60px}
+    .intro{color:#94a3b8;font-size:13px;margin:0 0 14px}.post{background:#111b2b;border:1px solid #263244;border-radius:15px;margin:0 0 14px;overflow:hidden;box-shadow:0 10px 28px #0003}
+    .post-head{display:flex;align-items:center;gap:11px;padding:15px 16px 8px}.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#263244;flex:none}.author{font-size:14px;font-weight:700;color:#f8fafc}.date{font-size:11px;color:#94a3b8;margin-top:2px}
+    .body{padding:10px 16px 15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:15px}.post-image{display:block;width:100%;max-height:620px;object-fit:contain;background:#080f1d}
+    .loading,.empty,.error{padding:24px;text-align:center;color:#94a3b8;font-size:13px}.sentinel{height:2px}.brandline{height:3px;background:linear-gradient(90deg,#2563eb,#06b6d4)}
+    #accessModal[hidden]{display:none}#accessModal{position:fixed;inset:0;z-index:20;background:#000b;display:grid;place-items:center;padding:18px}
+    .dialog{position:relative;width:min(100%,410px);padding:27px 24px 24px;border:1px solid #334155;border-radius:18px;background:#101a2a;box-shadow:0 24px 80px #000b}
+    .dialog h2{margin:0 0 7px;text-align:center;font-size:22px;color:#fff}.dialog p{margin:0 0 20px;text-align:center;color:#9ca3af;font-size:13px}
+    .close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#94a3b8;font-size:25px;cursor:pointer}
+    .fb-help{padding:10px 12px;margin:0 0 12px!important;border:1px solid #475569;border-radius:9px;background:#172338;color:#e2e8f0!important;text-align:left!important;font-size:12px!important}
+    .google,.submit{width:100%;height:44px;border:0;border-radius:9px;font-weight:700;cursor:pointer}.google{background:#fff;color:#172033}.submit{background:#2563eb;color:#fff;margin-top:5px}
+    .field{width:100%;height:43px;margin:7px 0;padding:0 12px;border:1px solid #334155;border-radius:8px;background:#080f1d;color:#fff;outline:none}.field:focus{border-color:#3b82f6}
+    .switch{display:flex;justify-content:center;gap:6px;margin-top:15px;color:#94a3b8;font-size:13px}.switch button{border:0;background:none;color:#60a5fa;font-weight:700;cursor:pointer}
+    #authMessage{min-height:18px;margin:12px 0 0;color:#fca5a5;text-align:center;font-size:12px}
+    @media(max-width:480px){.wrap{margin-top:15px}.body{font-size:14px}.dialog{padding:25px 18px 20px}}
+  </style>
+</head>
+<body>
+  <header><a href="https://tunetfy.com/" aria-label="TuNetFy"><img src="assets/logo-circle.png" alt="TuNetFy"></a></header>
+  <div class="brandline"></div>
+  <main class="wrap">
+    <p class="intro">Publicaciones de la comunidad TuNetFy</p>
+    <section id="selectedPost"><div class="loading">Cargando publicación…</div></section>
+    <section id="feed" aria-label="Más publicaciones"></section>
+    <div id="feedStatus" class="loading">Cargando publicaciones…</div>
+    <div id="feedSentinel" class="sentinel"></div>
+  </main>
+
+  <section id="accessModal" hidden aria-modal="true" role="dialog" aria-labelledby="accessTitle">
+    <div class="dialog">
+      <button class="close" id="closeAccess" type="button" aria-label="Cerrar">×</button>
+      <h2 id="accessTitle">Únete a TuNetFy</h2>
+      <p>Inicia sesión o crea tu cuenta para continuar.</p>
+      <p id="fbHelp" class="fb-help" hidden>Para continuar con Google, toca ⋮ y elige Abrir en el navegador</p>
+      <button id="googleAccess" class="google" type="button">Continuar con Google</button>
+      <div style="display:flex;align-items:center;gap:12px;margin:17px 0;color:#64748b;font-size:11px"><span style="height:1px;background:#334155;flex:1"></span> O CON TU CORREO <span style="height:1px;background:#334155;flex:1"></span></div>
+      <form id="emailForm">
+        <input id="email" class="field" type="email" autocomplete="email" placeholder="Correo electrónico" required>
+        <input id="password" class="field" type="password" autocomplete="current-password" minlength="6" placeholder="Contraseña (mínimo 6 caracteres)" required>
+        <button id="emailSubmit" class="submit" type="submit">Iniciar sesión</button>
+      </form>
+      <div class="switch"><span id="switchLabel">¿No tienes cuenta?</span><button id="switchMode" type="button">Regístrate</button></div>
+      <div id="authMessage" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+<script>
+(function(){
+  'use strict';
+  const SUPABASE_URL='https://aiymadawznadvavzspxj.supabase.co';
+  const SUPABASE_KEY='sb_publishable_fL7vTXJ4NLhC2CJs9nPVAg_fvzWbfCY';
+  const DASHBOARD='https://tunetfy.com/dashboard.html';
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const selected=document.getElementById('selectedPost');
+  const feed=document.getElementById('feed');
+  const status=document.getElementById('feedStatus');
+  const modal=document.getElementById('accessModal');
+  const message=document.getElementById('authMessage');
+  const params=new URLSearchParams(location.search);
+  const postId=params.get('id');
+  let cursor=null,loading=false,finished=false,signup=false;
+
+  function decodeEntitiesOnce(value){
+    const el=document.createElement('textarea');
+    el.innerHTML=String(value??'');
+    return el.value;
+  }
+  function cleanText(value){
+    return decodeEntitiesOnce(value)
+      .replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi,' ')
+      .replace(/\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/gi,' ')
+      .replace(/\s+/g,' ').trim();
+  }
+  function safeUrl(value){
+    try{const u=new URL(value,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}
+  }
+  function dateLabel(value){
+    const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Santo_Domingo'});
+  }
+  function makePost(post){
+    const article=document.createElement('article');article.className='post';
+    const head=document.createElement('div');head.className='post-head';
+    const avatar=document.createElement('img');avatar.className='avatar';avatar.alt='';
+    avatar.src=safeUrl(post.avatar)||'assets/logo-circle.png';
+    const identity=document.createElement('div');
+    const author=document.createElement('div');author.className='author';author.textContent=String(post.user_name||'TuNetFy');
+    const date=document.createElement('div');date.className='date';date.textContent=dateLabel(post.created_at);
+    identity.append(author,date);head.append(avatar,identity);article.append(head);
+    const body=document.createElement('div');body.className='body';body.textContent=cleanText(post.content);article.append(body);
+    const image=safeUrl(post.image_url);
+    if(image){const img=document.createElement('img');img.className='post-image';img.loading='lazy';img.alt='Imagen de la publicación';img.src=image;article.append(img);}
+    return article;
+  }
+  function openAccess(){modal.hidden=false;message.textContent='';}
+  function blockedInteraction(event){
+    if(event.target instanceof Element && event.target.closest('#accessModal')) return;
+    event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();openAccess();
+  }
+  document.addEventListener('click',blockedInteraction,true);
+  document.addEventListener('touchend',blockedInteraction,{capture:true,passive:false});
+  document.getElementById('closeAccess').addEventListener('click',()=>{modal.hidden=true;});
+  async function loadSelected(){
+    if(!postId || !/^\d{1,19}$/.test(postId)){selected.innerHTML='<div class="empty">Selecciona una publicación para verla.</div>';return;}
+    const {data,error}=await client.rpc('zronox_post_publico',{p_id:postId});
+    const row=Array.isArray(data)?data[0]:data;
+    if(error||!row){selected.innerHTML='<div class="empty">Esta publicación no está disponible.</div>';return;}
+    selected.replaceChildren(makePost(row));
+    cursor=row.created_at||null;
+  }
+  async function loadFeed(){
+    if(loading||finished)return;loading=true;status.textContent='Cargando publicaciones…';
+    try{
+      const {data,error}=await client.rpc('zronox_feed_publico',{p_desde:cursor,p_limite:10});
+      if(error)throw error;
+      const rows=Array.isArray(data)?data:[];
+      const filtered=rows.filter(row=>String(row.id)!==String(postId));
+      filtered.forEach(row=>feed.append(makePost(row)));
+      if(rows.length)cursor=rows[rows.length-1].created_at;
+      if(rows.length<10){finished=true;status.textContent=feed.children.length?'Has llegado al final.':'No hay más publicaciones.';}
+      else status.textContent='';
+    }catch(err){status.textContent='No se pudieron cargar más publicaciones.';console.error(err);}
+    finally{loading=false;}
+  }
+  const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadFeed();},{rootMargin:'500px'});
+  observer.observe(document.getElementById('feedSentinel'));
+  (async()=>{await loadSelected();await loadFeed();})();
+
+  const ua=navigator.userAgent||'';
+  document.getElementById('fbHelp').hidden=!/(FBAN|FBAV|FB_IAB)/i.test(ua);
+  document.getElementById('googleAccess').addEventListener('click',async()=>{
+    message.textContent='';
+    const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:DASHBOARD}});
+    if(error)message.textContent=error.message||'No se pudo iniciar con Google.';
+  });
+  function updateMode(){
+    document.getElementById('emailSubmit').textContent=signup?'Crear cuenta':'Iniciar sesión';
+    document.getElementById('switchLabel').textContent=signup?'¿Ya tienes cuenta?':'¿No tienes cuenta?';
+    document.getElementById('switchMode').textContent=signup?'Inicia sesión':'Regístrate';
+    document.getElementById('password').autocomplete=signup?'new-password':'current-password';
+  }
+  document.getElementById('switchMode').addEventListener('click',()=>{signup=!signup;updateMode();message.textContent='';});
+  document.getElementById('emailForm').addEventListener('submit',async event=>{
+    event.preventDefault();message.textContent='';
+    const email=document.getElementById('email').value.trim();
+    const password=document.getElementById('password').value;
+    const button=document.getElementById('emailSubmit');button.disabled=true;
+    try{
+      const result=signup
+        ? await client.auth.signUp({email,password,options:{emailRedirectTo:DASHBOARD}})
+        : await client.auth.signInWithPassword({email,password});
+      if(result.error)throw result.error;
+      if(signup&&!result.data.session)message.textContent='Revisa tu correo para confirmar la cuenta. Luego inicia sesión.';
+      else location.replace(DASHBOARD);
+    }catch(err){message.textContent=err.message||'No se pudo autenticar la cuenta.';}
+    finally{button.disabled=false;}
+  });
+  client.auth.onAuthStateChange((event,session)=>{
+    if(session && ['SIGNED_IN','INITIAL_SESSION'].includes(event)) location.replace(DASHBOARD);
+  });
+})();
+</script>
+</body>
+</html>
