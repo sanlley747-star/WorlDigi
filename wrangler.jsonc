@@ -2,8 +2,11 @@
   "$schema": "https://schema.cloudflare.com/wrangler/config-schema.json",
   "name": "tunetfy",
   "compatibility_date": "2026-10-01",
+  "main": "./_worker.js",
   "assets": {
-    "directory": "./"
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/p/*"]
   },
   "preview_urls": true,
   "previews": {}
