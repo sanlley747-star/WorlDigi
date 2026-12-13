@@ -2,6 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const GRAPH_VERSION = "v27.0";
+const POST_MESSAGE_MAX_CHARS = 110;
+const POST_CALL_TO_ACTION = "👇 Haga click en la imagen";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -25,6 +27,16 @@ async function readJson(response: Response): Promise<Json> {
 }
 
 const EXTERNAL_URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
+
+function truncateAtWord(value: string, maxChars: number): string {
+  const characters = Array.from(value);
+  if (characters.length <= maxChars) return value;
+
+  const visible = characters.slice(0, maxChars);
+  const lastSpace = visible.lastIndexOf(" ");
+  const cutAt = lastSpace > 0 ? lastSpace : visible.length;
+  return visible.slice(0, cutAt).join("").trimEnd() + "…";
+}
 
 function cleanPostText(value: unknown): string {
   return String(value ?? "")
@@ -254,7 +266,9 @@ Deno.serve(async (req: Request) => {
       return await fail("TOKEN_PAGINA_NO_DISPONIBLE", "Meta no entregó un token de acceso para la Página seleccionada.", 502);
     }
 
-    const message = cleanPostText(post.content).slice(0, 200);
+    const cleanText = cleanPostText(post.content);
+    const shortenedText = truncateAtWord(cleanText, POST_MESSAGE_MAX_CHARS);
+    const message = [shortenedText, POST_CALL_TO_ACTION].filter(Boolean).join("\n\n");
     const link = `https://tunetfy.com/p/${postId}?src=fb`;
     const form = new URLSearchParams();
     form.set("message", message);
