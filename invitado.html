@@ -9,8 +9,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     *{box-sizing:border-box}html{background:#050b18;color-scheme:dark}body{margin:0;min-height:100vh;background:#050b18;color:#e5e7eb;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    header{height:62px;position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid #263244;display:flex;align-items:center;padding:0 max(16px,calc((100vw - 760px)/2));box-shadow:0 5px 18px #0006}
-    header img{height:40px;width:auto;object-fit:contain}.wrap{width:min(100% - 24px,680px);margin:24px auto 60px}
+    header{min-height:66px;position:sticky;top:0;z-index:10;background:#000;border-bottom:1px solid #263244;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px max(12px,calc((100vw - 760px)/2));box-shadow:0 5px 18px #0006}
+    header img{height:40px;width:auto;object-fit:contain;flex:none}
+    .visit-platform{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:1px solid #3b82f6;border-radius:11px;background:#2563eb;color:#fff;text-decoration:none;text-align:center;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 3px 12px #2563eb35;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+    .visit-platform:hover{background:#1d4ed8;box-shadow:0 5px 16px #2563eb55;transform:translateY(-1px)}
+    .visit-platform:active{background:#1e40af;transform:scale(.98)}
+    .visit-platform:focus-visible{outline:2px solid #93c5fd;outline-offset:3px}
+    .wrap{width:min(100% - 24px,680px);margin:24px auto 60px}
     .intro{color:#94a3b8;font-size:13px;margin:0 0 14px}.post{background:#111b2b;border:1px solid #263244;border-radius:15px;margin:0 0 14px;overflow:hidden;box-shadow:0 10px 28px #0003}
     .post-head{display:flex;align-items:center;gap:11px;padding:15px 16px 8px}.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#263244;flex:none}.author{font-size:14px;font-weight:700;color:#f8fafc}.date{font-size:11px;color:#94a3b8;margin-top:2px}
     .body{padding:10px 16px 15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:15px}.post-image{display:block;width:100%;max-height:620px;object-fit:contain;background:#080f1d}
@@ -28,7 +33,7 @@
   </style>
 </head>
 <body>
-  <header><a href="https://tunetfy.com/" aria-label="TuNetFy"><img src="assets/logo-circle.png" alt="TuNetFy"></a></header>
+  <header><a href="https://tunetfy.com/" aria-label="TuNetFy"><img src="assets/logo-circle.png" alt="TuNetFy"></a><a id="visitPlatform" class="visit-platform" href="https://tunetfy.com/dashboard.html">Visitar Plataforma TuNetFy</a></header>
   <div class="brandline"></div>
   <main class="wrap">
     <p class="intro">Publicaciones de la comunidad TuNetFy</p>
@@ -70,6 +75,11 @@
   const message=document.getElementById('authMessage');
   const params=new URLSearchParams(location.search);
   const postId=params.get('id');
+  const visitPlatform=document.getElementById('visitPlatform');
+  const dashboardUrl=new URL(DASHBOARD);
+  const source=params.get('src');
+  if(source) dashboardUrl.searchParams.set('src',source);
+  visitPlatform.href=dashboardUrl.toString();
   let cursor=null,loading=false,finished=false,signup=false;
 
   function decodeEntitiesOnce(value){
@@ -109,6 +119,7 @@
   function openAccess(){modal.hidden=false;message.textContent='';}
   function blockedInteraction(event){
     if(event.target instanceof Element && event.target.closest('#accessModal')) return;
+    if(event.target instanceof Element && event.target.closest('#visitPlatform')) return;
     event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();openAccess();
   }
   document.addEventListener('click',blockedInteraction,true);
