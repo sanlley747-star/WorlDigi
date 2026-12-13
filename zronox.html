@@ -85,7 +85,7 @@
       <form class="publish-form" id="publishForm">
         <div class="publish-field">
           <label for="postId">ID de post</label>
-          <input class="publish-input" id="postId" name="post_id" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 14759" required>
+          <input class="publish-input" id="postId" name="post_id" type="text" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Ej. 14759" required>
         </div>
         <button class="btn primary" id="publishBtn" type="submit">Publicar prueba</button>
       </form>
@@ -375,7 +375,7 @@
         event.preventDefault();
         if (publishing) return;
         const postId = $('postId').value.trim();
-        if (!/^\\d{1,18}$/.test(postId) || /^0+$/.test(postId)) {
+        if (!/^[0-9]{1,18}$/.test(postId) || /^0+$/.test(postId)) {
           showPublishResult('Introduce un ID de post válido.', false);
           return;
         }
