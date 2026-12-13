@@ -3,7 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const GRAPH_VERSION = "v27.0";
 const POST_MESSAGE_MAX_CHARS = 110;
-const POST_CALL_TO_ACTION = "👇 Haga click en la imagen";
+const POST_CALL_TO_ACTION = "🟢 𝗧𝗼𝗰𝗮 𝗹𝗮 𝗶𝗺𝗮𝗴𝗲𝗻 👇";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
