@@ -73,9 +73,12 @@
   let cursor=null,loading=false,finished=false,signup=false;
 
   function decodeEntitiesOnce(value){
-    const el=document.createElement('textarea');
-    el.innerHTML=String(value??'');
-    return el.value;
+    return String(value??'').replace(/&(#(?:x[0-9a-f]+|[0-9]+)|[a-z][a-z0-9]+);/gi,entity=>{
+      const decoder=document.createElement('textarea');
+      decoder.textContent=entity;
+      decoder.innerHTML=decoder.textContent;
+      return decoder.value===entity?entity:decoder.value;
+    });
   }
   function cleanText(value){
     return decodeEntitiesOnce(value)
