@@ -85,7 +85,7 @@ function notFound() {
   });
 }
 
-function renderPost(post, id) {
+function renderPost(post, id, originalSearch = '') {
   const title = String(post.user_name || "TuNetFy");
   const cardTitle = truncateAccountName(title) + " - " + POST_CARD_CALL_TO_ACTION;
   const decodedContent = decodeHtmlEntitiesOnce(post.content);
@@ -137,7 +137,7 @@ function renderPost(post, id) {
     dateHtml,
     '<p class="post-body">' + escapeHtml(content) + "</p>",
     "</article><a class=\"cta\" href=\"https://tunetfy.com/\">Ver más en TuNetFy</a>",
-    '<noscript><p><a href="https://tunetfy.com/invitado.html?id=' + encodeURIComponent(id) + escapeHtml(new URLSearchParams(new URLSearchParams()).toString()) + '">Continuar a la publicación en TuNetFy</a></p></noscript>',
+    '<noscript><p><a href="https://tunetfy.com/invitado.html?id=' + encodeURIComponent(id) + escapeHtml(originalSearch) + '">Continuar a la publicación en TuNetFy</a></p></noscript>',
     "</main></body></html>",
   ].join("\n");
 }
@@ -174,7 +174,7 @@ export default {
       const rows = await response.json();
       if (!Array.isArray(rows) || rows.length !== 1) return notFound();
 
-      const html = renderPost(rows[0], id);
+      const html = renderPost(rows[0], id, url.search);
       return new Response(request.method === "HEAD" ? null : html, {
         status: 200,
         headers: {
