@@ -27,6 +27,17 @@
     .empty{color:var(--muted);padding:24px 8px;text-align:center;font-size:12px;border:1px dashed #263b56;border-radius:11px}
     .pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.pagination .btn{padding:7px 12px}.pagination .btn:disabled{opacity:.4;cursor:not-allowed}
     .future{min-height:110px;display:grid;align-content:center;gap:4px}.future h2{margin:0;font-size:14px}.future p{margin:0;color:var(--muted);font-size:12px}
+    .publish-form{display:flex;align-items:end;gap:10px;margin:14px 0}
+    .publish-field{display:grid;gap:6px;flex:1;min-width:0}.publish-field label{font-size:12px;color:var(--muted);font-weight:650}
+    .publish-input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:#07101e;color:var(--white);outline:none}
+    .publish-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #12cfe322}
+    .publish-result{display:none;margin:10px 0;padding:11px 13px;border:1px solid #7f3340;background:#341721;color:#fecdd3;border-radius:9px;overflow-wrap:anywhere}
+    .publish-result.show{display:block}.publish-result.ok{border-color:#176b48;background:#0d3025;color:#bbf7d0}
+    .queue-list{display:grid;gap:8px;margin-top:12px}.queue-item{padding:11px 13px;border:1px solid #1d3049;background:#0a1423;border-radius:10px;min-width:0}
+    .queue-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.queue-title{font-weight:700;overflow-wrap:anywhere}
+    .queue-status{font-size:10px;font-weight:750;border-radius:999px;padding:4px 8px;background:#263449;color:#cbd5e1;white-space:nowrap}
+    .queue-status.estado-publicado{background:#123c2d;color:#bbf7d0}.queue-status.estado-fallido{background:#451b25;color:#fecdd3}.queue-status.estado-pendiente{background:#3a3015;color:#fde68a}
+    .queue-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.queue-error{font-size:11px;color:#fda4af;margin-top:6px;overflow-wrap:anywhere}
     .footer{margin-top:24px;text-align:center;color:#64748b;font-size:11px}
     @media(max-width:600px){.shell{padding:16px 13px 32px}.top{align-items:flex-start;flex-wrap:wrap}.actions{width:100%;justify-content:flex-start}.brand h1{font-size:18px}.stats{gap:9px}.card{padding:13px}.kpi-value{font-size:27px}.account{padding:10px;gap:9px}.avatar{width:36px;height:36px;flex-basis:36px}.toggle-area{gap:6px}.state-label{min-width:58px;font-size:10px}.email{font-size:10px}}
   </style>
@@ -66,6 +77,28 @@
       </div>
     </section>
 
+    <section class="card" style="margin-top:16px" aria-labelledby="publisherTitle">
+      <div class="section-head">
+        <h2 id="publisherTitle">Publicación manual en Facebook</h2>
+        <span class="hint">Una publicación por acción</span>
+      </div>
+      <form class="publish-form" id="publishForm">
+        <div class="publish-field">
+          <label for="postId">ID de post</label>
+          <input class="publish-input" id="postId" name="post_id" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 14759" required>
+        </div>
+        <button class="btn primary" id="publishBtn" type="submit">Publicar prueba</button>
+      </form>
+      <div class="publish-result" id="publishResult" role="status" aria-live="polite"></div>
+      <div class="section-head" style="margin-top:18px;margin-bottom:8px">
+        <h2>Últimas 10 entradas de la cola</h2>
+        <button class="btn" id="refreshQueue" type="button">Actualizar</button>
+      </div>
+      <div class="queue-list" id="queueList" aria-live="polite">
+        <div class="empty">Cargando cola…</div>
+      </div>
+    </section>
+
     <section class="card future" style="margin-top:16px">
       <h2>Métricas (próximamente)</h2>
       <p>El seguimiento de rendimiento de ZRONOX estará disponible en una etapa posterior.</p>
@@ -88,6 +121,7 @@
       let currentSearch = '';
       let searchTimer = null;
       let busy = false;
+      let publishing = false;
 
       function redirectHome() {
         window.location.replace('/');
@@ -235,12 +269,132 @@
           });
           if (error) throw error;
           notice((nextState ? 'Cuenta activada: ' : 'Cuenta desactivada: ') + account.user_email, true);
-          await Promise.all([refreshCounters(), renderAccounts()]);
+          await Promise.all([refreshCounters(), renderAccounts(), refreshQueue()]);
         } catch (error) {
           notice('No se pudo actualizar la cuenta. ' + (error?.message || 'Error desconocido.'));
           toggle.disabled = false;
         } finally {
           busy = false;
+        }
+      }
+
+      async function invokePublisher(payload) {
+        const { data, error } = await client.functions.invoke('zronox-publicar', { body: payload });
+        if (error) {
+          let detail = null;
+          try {
+            if (error.context && typeof error.context.json === 'function') detail = await error.context.json();
+          } catch {
+            detail = null;
+          }
+          throw new Error(detail?.mensaje || detail?.error || error.message || 'No se pudo contactar el publicador.');
+        }
+        if (!data || data.ok !== true) {
+          throw new Error(data?.mensaje || data?.error || 'El publicador devolvió una respuesta inválida.');
+        }
+        return data;
+      }
+
+      function showPublishResult(message, success = false) {
+        const element = $('publishResult');
+        element.textContent = message;
+        element.classList.toggle('ok', success);
+        element.classList.add('show');
+      }
+
+      function queueDate(value) {
+        if (!value) return '';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('es-DO');
+      }
+
+      async function refreshQueue() {
+        const list = $('queueList');
+        list.replaceChildren();
+        const loading = document.createElement('div');
+        loading.className = 'empty';
+        loading.textContent = 'Consultando cola…';
+        list.append(loading);
+        try {
+          const result = await invokePublisher({ accion: 'listar' });
+          const entries = Array.isArray(result.entradas) ? result.entradas : [];
+          list.replaceChildren();
+          if (!entries.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty';
+            empty.textContent = 'La cola todavía está vacía.';
+            list.append(empty);
+            return;
+          }
+
+          for (const entry of entries) {
+            const item = document.createElement('article');
+            item.className = 'queue-item';
+
+            const head = document.createElement('div');
+            head.className = 'queue-head';
+            const title = document.createElement('div');
+            title.className = 'queue-title';
+            title.textContent = 'Post #' + String(entry.post_id ?? '—');
+
+            const status = document.createElement('span');
+            status.className = 'queue-status estado-' + String(entry.estado || 'pendiente');
+            status.textContent = entry.estado === 'publicado' ? 'Publicado'
+              : entry.estado === 'fallido' ? 'Fallido' : 'Pendiente';
+            head.append(title, status);
+            item.append(head);
+
+            const meta = document.createElement('div');
+            meta.className = 'queue-meta';
+            const pieces = [];
+            if (entry.created_at) pieces.push('Creado: ' + queueDate(entry.created_at));
+            if (entry.publicado_at) pieces.push('Publicado: ' + queueDate(entry.publicado_at));
+            if (entry.intentos !== undefined) pieces.push('Intentos: ' + String(entry.intentos));
+            if (entry.fb_post_id) pieces.push('Facebook ID: ' + String(entry.fb_post_id));
+            meta.textContent = pieces.join(' · ');
+            item.append(meta);
+
+            if (entry.error) {
+              const error = document.createElement('div');
+              error.className = 'queue-error';
+              error.textContent = 'Error: ' + String(entry.error);
+              item.append(error);
+            }
+            list.append(item);
+          }
+        } catch (error) {
+          list.replaceChildren();
+          const failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = 'No se pudo cargar la cola. ' + (error?.message || 'Error desconocido.');
+          list.append(failed);
+        }
+      }
+
+      async function publishTest(event) {
+        event.preventDefault();
+        if (publishing) return;
+        const postId = $('postId').value.trim();
+        if (!/^\\d{1,18}$/.test(postId) || /^0+$/.test(postId)) {
+          showPublishResult('Introduce un ID de post válido.', false);
+          return;
+        }
+
+        publishing = true;
+        $('publishBtn').disabled = true;
+        $('refreshQueue').disabled = true;
+        $('publishResult').classList.remove('show', 'ok');
+        try {
+          const result = await invokePublisher({ post_id: postId });
+          showPublishResult('Publicado correctamente. ID de Facebook: ' + String(result.fb_post_id || 'no disponible'), true);
+          $('postId').value = '';
+        } catch (error) {
+          showPublishResult(error?.message || 'No se pudo publicar el post.', false);
+        } finally {
+          publishing = false;
+          $('publishBtn').disabled = false;
+          $('refreshQueue').disabled = false;
+          await refreshQueue();
         }
       }
 
@@ -280,6 +434,9 @@
         pageOffset += PAGE_SIZE;
         refreshAll();
       });
+
+      $('publishForm').addEventListener('submit', publishTest);
+      $('refreshQueue').addEventListener('click', refreshQueue);
 
       $('logout').addEventListener('click', async () => {
         await client.auth.signOut();
