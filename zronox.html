@@ -112,7 +112,7 @@
     </section>
 
     <section class="card" id="manualSection" style="margin-top:16px" aria-labelledby="publisherTitle">
-      <div class="section-head"><h2 id="publisherTitle">Publicación manual en Facebook</h2><span class="hint">Solo Merkatik</span></div>
+      <div class="section-head"><h2 id="publisherTitle">Publicación manual en Facebook</h2><span class="hint" id="publisherPage"></span></div>
       <form class="publish-form" id="publishForm">
         <div class="publish-field"><label for="postId">ID de post</label><input class="publish-input" id="postId" name="post_id" type="text" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="ID del post" required></div>
         <button class="btn primary" id="publishBtn" type="submit">Publicar</button>
@@ -166,7 +166,8 @@
         $('autoStart').value=p.hora_inicio??6;$('autoEnd').value=p.hora_fin??23;
         $('autoAttempts').value=p.max_intentos??3;$('autoAge').value=p.max_edad_horas??24;
         $('autoZone').textContent=p.zona||'America/Santo_Domingo';
-        $('manualSection').style.display=p.pagina_id===MERKATIK?'':'none';
+        $('manualSection').style.display='';
+        $('publisherPage').textContent='Destino: '+p.nombre;
       }
       async function loadAccounts(){
         const base=await rpc('zronox_listar_cuentas',{p_buscar:currentSearch||null,p_limite:PAGE_SIZE,p_desplazar:accountOffset});
@@ -237,12 +238,13 @@
         finally{busy=false;}
       }
       async function publishManual(event){
-        event.preventDefault();if(publishing||selectedPage?.pagina_id!==MERKATIK)return;
+        event.preventDefault();if(publishing||!selectedPage?.pagina_id)return;
+        const targetPage={id:String(selectedPage.pagina_id),name:selectedPage.nombre};
         const postId=$('postId').value.trim();if(!/^[0-9]{1,18}$/.test(postId)||/^0+$/.test(postId)){$('publishResult').textContent='Introduce un ID de post válido.';$('publishResult').classList.add('show');return;}
-        if(!confirm('¿Publicar manualmente este post en Merkatik?'))return;
+        if(!confirm('¿Publicar manualmente este post en '+targetPage.name+'?'))return;
         publishing=true;$('publishBtn').disabled=true;
-        try{const {data,error}=await client.functions.invoke('zronox-publicar',{body:{post_id:postId}});if(error)throw error;if(!data?.ok)throw new Error(data?.mensaje||data?.error||'Respuesta inválida.');$('publishResult').textContent='Publicado correctamente.';$('publishResult').classList.add('show','ok');$('postId').value='';await refreshQueue();}
-        catch(e){$('publishResult').textContent=e?.message||'No se pudo publicar.';$('publishResult').classList.add('show');}
+        try{const {data,error}=await client.functions.invoke('zronox-publicar',{body:{post_id:postId,pagina_id:targetPage.id}});if(error)throw error;if(!data?.ok)throw new Error(data?.mensaje||data?.error||'Respuesta inválida.');$('publishResult').textContent='Publicado correctamente en '+targetPage.name+'.';$('publishResult').classList.add('show','ok');$('postId').value='';await refreshQueue();}
+        catch(e){$('publishResult').textContent='['+targetPage.name+'] '+(e?.message||'No se pudo publicar.');$('publishResult').classList.add('show');}
         finally{publishing=false;$('publishBtn').disabled=false;}
       }
       $('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{currentSearch=$('search').value.trim();accountOffset=0;refreshAll();},250);});
