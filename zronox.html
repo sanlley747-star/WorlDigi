@@ -39,6 +39,16 @@
     .queue-status.estado-publicado{background:#123c2d;color:#bbf7d0}.queue-status.estado-fallido{background:#451b25;color:#fecdd3}.queue-status.estado-pendiente{background:#3a3015;color:#fde68a}
     .queue-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.queue-error{font-size:11px;color:#fda4af;margin-top:6px;overflow-wrap:anywhere}
     .auto-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}.auto-field{display:grid;gap:6px;min-width:0}.auto-field label{font-size:11px;color:var(--muted);font-weight:650}.auto-field input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#07101e;color:var(--white)}.auto-switch{border:1px solid #22c55e;background:#14532d;color:#dcfce7;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px;min-width:150px}.auto-switch.paused{border-color:#64748b;background:#263449;color:#e2e8f0}.auto-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.auto-stat{padding:12px;border:1px solid #1d3049;background:#0a1423;border-radius:10px}.auto-stat strong{display:block;font-size:20px}.auto-stat span{font-size:11px;color:var(--muted)}.auto-reason{font-size:12px;color:#fca5a5;margin-top:10px;overflow-wrap:anywhere}@media(max-width:800px){.auto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.auto-stats{grid-template-columns:1fr}.auto-switch{width:100%}}
+
+    .page-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+    .page-tab{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:10px;padding:10px 16px;font-weight:750}
+    .page-tab[aria-selected="true"]{border-color:var(--cyan);color:var(--white);background:#123044}
+    .page-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    .metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+    .metric{padding:12px;border:1px solid #1d3049;background:#0a1423;border-radius:10px}
+    .metric strong{display:block;font-size:21px}.metric span{font-size:11px;color:var(--muted)}
+    @media(max-width:520px){.metric-grid{grid-template-columns:1fr}}
+
     .footer{margin-top:24px;text-align:center;color:#64748b;font-size:11px}
     @media(max-width:600px){.shell{padding:16px 13px 32px}.top{align-items:flex-start;flex-wrap:wrap}.actions{width:100%;justify-content:flex-start}.brand h1{font-size:18px}.stats{gap:9px}.card{padding:13px}.kpi-value{font-size:27px}.account{padding:10px;gap:9px}.avatar{width:36px;height:36px;flex-basis:36px}.toggle-area{gap:6px}.state-label{min-width:58px;font-size:10px}.email{font-size:10px}}
   </style>
@@ -58,445 +68,189 @@
 
     <div id="notice" class="notice" role="alert" aria-live="polite"></div>
 
-    <section class="stats" aria-label="Resumen de cuentas públicas">
-      <article class="card"><div class="kpi-label">Cuentas activas</div><div class="kpi-value" id="activeAccounts">—</div><div class="kpi-foot">Cuentas habilitadas para páginas públicas</div></article>
+
+    <section class="stats" aria-label="Resumen de la página seleccionada">
+      <article class="card"><div class="kpi-label">Cuentas activas</div><div class="kpi-value" id="activeAccounts">—</div><div class="kpi-foot">Cuentas habilitadas en esta página</div></article>
       <article class="card"><div class="kpi-label">Posts de cuentas activas</div><div class="kpi-value" id="activePosts">—</div><div class="kpi-foot">Publicaciones de las cuentas habilitadas</div></article>
     </section>
 
-    <section class="card">
+    <nav class="page-tabs" id="pageTabs" aria-label="Páginas administradas"></nav>
+
+    <section class="card" aria-labelledby="pageTitle">
+      <div class="page-status">
+        <div><div class="section-head" style="margin:0"><h2 id="pageTitle">Página</h2></div><div class="hint" id="pageNotice"></div></div>
+        <button class="auto-switch" id="pageToggle" type="button">Página ACTIVA</button>
+      </div>
       <div class="section-head"><h2>Cuentas</h2><span class="hint" id="resultCount">Cargando…</span></div>
-      <div class="search-row">
-        <input class="search" id="search" type="search" autocomplete="off" placeholder="Buscar por nombre, usuario o correo" aria-label="Buscar cuentas">
-      </div>
+      <div class="search-row"><input class="search" id="search" type="search" autocomplete="off" placeholder="Buscar por nombre, usuario o correo" aria-label="Buscar cuentas"></div>
       <div class="list" id="accountList" aria-live="polite"><div class="empty">Cargando cuentas…</div></div>
-      <div class="pagination">
-        <span class="hint" id="pageLabel">Página 1</span>
-        <div class="actions">
-          <button class="btn" id="previous" type="button" disabled>Anterior</button>
-          <button class="btn" id="next" type="button" disabled>Siguiente</button>
-        </div>
-      </div>
+      <div class="pagination"><span class="hint" id="pageLabel">Página 1</span><div class="actions"><button class="btn" id="previous" type="button" disabled>Anterior</button><button class="btn" id="next" type="button" disabled>Siguiente</button></div></div>
     </section>
 
     <section class="card" id="automaticSection" style="margin-top:16px" aria-labelledby="automaticTitle">
-      <div class="section-head"><h2 id="automaticTitle">Automático</h2><button class="auto-switch" id="autoToggle" type="button" aria-pressed="false">Activo</button></div>
+      <div class="section-head"><h2 id="automaticTitle">Ritmo de publicación</h2><span class="hint" id="autoZone">America/Santo_Domingo</span></div>
       <div class="auto-reason" id="autoReason" aria-live="polite"></div>
       <div class="auto-grid">
-        <div class="auto-field"><label for="autoInterval">Intervalo (min)</label><input id="autoInterval" type="number" min="1" max="1440" step="1" required></div>
-        <div class="auto-field"><label for="autoMaxDay">Máximo por día</label><input id="autoMaxDay" type="number" min="1" max="500" step="1" required></div>
-        <div class="auto-field"><label for="autoStart">Hora inicio (0–23)</label><input id="autoStart" type="number" min="0" max="23" step="1" required></div>
-        <div class="auto-field"><label for="autoEnd">Hora fin (0–23)</label><input id="autoEnd" type="number" min="0" max="23" step="1" required></div>
-        <div class="auto-field"><label for="autoAge">Antigüedad máxima (h)</label><input id="autoAge" type="number" min="1" max="720" step="1" required></div>
+        <div class="auto-field"><label for="autoInterval">Intervalo (min)</label><input id="autoInterval" type="number" min="1" max="1440" step="1"></div>
+        <div class="auto-field"><label for="autoMaxDay">Máximo por día</label><input id="autoMaxDay" type="number" min="1" max="500" step="1"></div>
+        <div class="auto-field"><label for="autoStart">Hora inicio (0–23)</label><input id="autoStart" type="number" min="0" max="23" step="1"></div>
+        <div class="auto-field"><label for="autoEnd">Hora fin (0–23)</label><input id="autoEnd" type="number" min="0" max="23" step="1"></div>
+        <div class="auto-field"><label for="autoAttempts">Máximo intentos</label><input id="autoAttempts" type="number" min="1" max="20" step="1"></div>
+        <div class="auto-field"><label for="autoAge">Antigüedad máxima (h)</label><input id="autoAge" type="number" min="1" max="720" step="1"></div>
       </div>
       <div class="actions"><button class="btn primary" id="saveAuto" type="button">Guardar configuración</button></div>
-      <div class="auto-stats"><div class="auto-stat"><strong id="autoPublished">—</strong><span>Publicados hoy / máximo</span></div><div class="auto-stat"><strong id="autoLast">—</strong><span>Último publicado</span></div><div class="auto-stat"><strong id="autoWindow">—</strong><span>Ventana horaria · zona</span></div></div>
     </section>
 
-    <section class="card" style="margin-top:16px" aria-labelledby="publisherTitle">
-      <div class="section-head">
-        <h2 id="publisherTitle">Publicación manual en Facebook</h2>
-        <span class="hint">Una publicación por acción</span>
+    <section class="card" style="margin-top:16px" aria-labelledby="queueTitle">
+      <div class="section-head"><h2 id="queueTitle">Cola y métricas de esta página</h2><button class="btn" id="refreshQueue" type="button">Actualizar</button></div>
+      <div class="metric-grid">
+        <div class="metric"><strong id="metricPublished">—</strong><span>Publicados</span></div>
+        <div class="metric"><strong id="metricPending">—</strong><span>Pendientes</span></div>
+        <div class="metric"><strong id="metricFailed">—</strong><span>Fallidos</span></div>
       </div>
+      <div class="queue-list" id="queueList" aria-live="polite"><div class="empty">Cargando cola…</div></div>
+    </section>
+
+    <section class="card" id="manualSection" style="margin-top:16px" aria-labelledby="publisherTitle">
+      <div class="section-head"><h2 id="publisherTitle">Publicación manual en Facebook</h2><span class="hint">Solo Merkatik</span></div>
       <form class="publish-form" id="publishForm">
-        <div class="publish-field">
-          <label for="postId">ID de post</label>
-          <input class="publish-input" id="postId" name="post_id" type="text" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Ej. 14759" required>
-        </div>
-        <button class="btn primary" id="publishBtn" type="submit">Publicar prueba</button>
+        <div class="publish-field"><label for="postId">ID de post</label><input class="publish-input" id="postId" name="post_id" type="text" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="ID del post" required></div>
+        <button class="btn primary" id="publishBtn" type="submit">Publicar</button>
       </form>
       <div class="publish-result" id="publishResult" role="status" aria-live="polite"></div>
-      <div class="section-head" style="margin-top:18px;margin-bottom:8px">
-        <h2>Últimas 10 entradas de la cola</h2>
-        <button class="btn" id="refreshQueue" type="button">Actualizar</button>
-      </div>
-      <div class="queue-list" id="queueList" aria-live="polite">
-        <div class="empty">Cargando cola…</div>
-      </div>
     </section>
-
-    <section class="card future" style="margin-top:16px">
-      <h2>Métricas (próximamente)</h2>
-      <p>El seguimiento de rendimiento de ZRONOX estará disponible en una etapa posterior.</p>
-    </section>
-
     <footer class="footer">TuNetFy · ZRONOX · Panel privado</footer>
   </main>
 
   <script>
     (() => {
       'use strict';
-
       const SUPABASE_URL = 'https://aiymadawznadvavzspxj.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_fL7vTXJ4NLhC2CJs9nPVAg_fvzWbfCY';
       const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      const $ = (id) => document.getElementById(id);
-      const PAGE_SIZE = 50;
-      const numberFormat = new Intl.NumberFormat('es-DO');
-      let pageOffset = 0;
-      let currentSearch = '';
-      let searchTimer = null;
-      let busy = false;
-      let publishing = false;
+      const $ = id => document.getElementById(id);
+      const PAGE_SIZE = 50, numberFormat = new Intl.NumberFormat('es-DO');
+      const MERKATIK = '1316902431498943';
+      let pages = [], selectedPage = null, accounts = [], accountOffset = 0, currentSearch = '', searchTimer = null, busy = false, publishing = false;
 
-      function redirectHome() {
-        window.location.replace('/');
-      }
-
-      function notice(message, success = false) {
-        const element = $('notice');
-        element.textContent = message;
-        element.classList.toggle('ok', success);
-        element.classList.add('show');
-      }
-
-      function clearNotice() {
-        $('notice').textContent = '';
-        $('notice').classList.remove('show', 'ok');
-      }
-
-      async function verifyAdministrator() {
-        const { data: sessionData, error: sessionError } = await client.auth.getSession();
-        if (sessionError || !sessionData?.session) {
-          redirectHome();
-          return false;
-        }
-
-        const { data, error } = await client.rpc('es_admin');
-        if (error || data !== true) {
-          redirectHome();
-          return false;
-        }
+      function redirectHome(){ window.location.replace('/'); }
+      function notice(message, success=false){const el=$('notice');el.textContent=message;el.classList.toggle('ok',success);el.classList.add('show');}
+      function clearNotice(){$('notice').textContent='';$('notice').classList.remove('show','ok');}
+      async function verifyAdministrator(){
+        const {data,error}=await client.auth.getSession();
+        if(error||!data?.session){redirectHome();return false;}
+        const {data:admin,error:adminError}=await client.rpc('es_admin');
+        if(adminError||admin!==true){redirectHome();return false;}
         return true;
       }
-
-      async function listAccounts(search, limit, offset) {
-        const { data, error } = await client.rpc('zronox_listar_cuentas', {
-          p_buscar: search || null,
-          p_limite: limit,
-          p_desplazar: offset,
-        });
-        if (error) throw error;
-        return Array.isArray(data) ? data : [];
+      async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
+      function pageById(id){return pages.find(p=>p.pagina_id===id);}
+      async function loadPages(){
+        pages=await rpc('zronox_paginas_listar');
+        if(!Array.isArray(pages)||!pages.length)throw new Error('No hay páginas configuradas.');
+        if(!selectedPage||!pages.some(p=>p.pagina_id===selectedPage.pagina_id))selectedPage=pages[0];
+        renderTabs();renderPageSettings();
       }
-
-      async function refreshCounters() {
-        let offset = 0;
-        let activeAccounts = 0;
-        let activePosts = 0;
-        while (offset < 100000) {
-          const rows = await listAccounts(null, 200, offset);
-          for (const row of rows) {
-            if (row.activa === true) {
-              activeAccounts += 1;
-              activePosts += Number(row.total_posts) || 0;
-            }
-          }
-          offset += rows.length;
-          if (rows.length < 200) break;
-        }
-        $('activeAccounts').textContent = numberFormat.format(activeAccounts);
-        $('activePosts').textContent = numberFormat.format(activePosts);
+      function renderTabs(){
+        const nav=$('pageTabs');nav.replaceChildren();
+        for(const page of pages){const b=document.createElement('button');b.type='button';b.className='page-tab';b.textContent=page.nombre;b.setAttribute('aria-selected',String(page.pagina_id===selectedPage.pagina_id));b.addEventListener('click',async()=>{if(busy||page.pagina_id===selectedPage.pagina_id)return;selectedPage=page;accountOffset=0;currentSearch='';$('search').value='';clearNotice();renderTabs();renderPageSettings();await refreshAll();});nav.append(b);}
       }
-
-      function safeAvatar(value) {
-        if (typeof value !== 'string' || !value.trim()) return '';
-        try {
-          const parsed = new URL(value, window.location.origin);
-          return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
-        } catch {
-          return '';
-        }
+      function renderPageSettings(){
+        const p=selectedPage;if(!p)return;
+        $('pageTitle').textContent=p.nombre;
+        const paused=p.pausado===true,btn=$('pageToggle');
+        btn.textContent=paused?'Página INACTIVA':'Página ACTIVA';btn.classList.toggle('paused',paused);btn.setAttribute('aria-pressed',String(!paused));
+        $('pageNotice').textContent=paused?'Esta página está inactiva; no se procesarán publicaciones automáticas.':'Publicación automática habilitada para esta página.';
+        $('autoReason').textContent=paused?(p.motivo_pausa||'Inactiva manualmente.'):'';
+        $('autoInterval').value=p.intervalo_min??30;$('autoMaxDay').value=p.max_dia??20;
+        $('autoStart').value=p.hora_inicio??6;$('autoEnd').value=p.hora_fin??23;
+        $('autoAttempts').value=p.max_intentos??3;$('autoAge').value=p.max_edad_horas??24;
+        $('autoZone').textContent=p.zona||'America/Santo_Domingo';
+        $('manualSection').style.display=p.pagina_id===MERKATIK?'':'none';
       }
-
-      function createAccountRow(account) {
-        const row = document.createElement('article');
-        row.className = 'account';
-
-        const avatar = document.createElement('img');
-        avatar.className = 'avatar';
-        avatar.alt = '';
-        avatar.loading = 'lazy';
-        avatar.src = safeAvatar(account.avatar) || 'assets/logo-circle.png';
-        avatar.addEventListener('error', () => {
-          avatar.src = 'assets/logo-circle.png';
-        }, { once: true });
-
-        const identity = document.createElement('div');
-        identity.className = 'identity';
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = account.user_name || account.user_email || 'Cuenta';
-        const email = document.createElement('div');
-        email.className = 'email';
-        email.textContent = account.user_email || '';
-        const posts = document.createElement('div');
-        posts.className = 'post-count';
-        posts.textContent = numberFormat.format(Number(account.total_posts) || 0) + ' posts' + (account.activa && account.activa_desde ? ' · Activa desde: ' + queueDate(account.activa_desde) : '');
-        identity.append(name, email, posts);
-
-        const toggleArea = document.createElement('div');
-        toggleArea.className = 'toggle-area';
-        const state = document.createElement('span');
-        state.className = 'state-label';
-        state.textContent = account.activa ? 'Activa' : 'Inactiva';
-
-        const toggle = document.createElement('button');
-        toggle.className = 'switch';
-        toggle.type = 'button';
-        toggle.setAttribute('role', 'switch');
-        toggle.setAttribute('aria-label', 'Publicación pública para ' + (account.user_name || account.user_email));
-        toggle.setAttribute('aria-checked', account.activa ? 'true' : 'false');
-        toggle.addEventListener('click', () => changeAccountState(account, !account.activa, toggle, state));
-
-        toggleArea.append(state, toggle);
-        row.append(avatar, identity, toggleArea);
-        return row;
+      async function loadAccounts(){
+        const base=await rpc('zronox_listar_cuentas',{p_buscar:currentSearch||null,p_limite:PAGE_SIZE,p_desplazar:accountOffset});
+        const activations=await rpc('zronox_activaciones_listar',{p_pagina_id:selectedPage.pagina_id});
+        const map=new Map((Array.isArray(activations)?activations:[]).map(a=>[String(a.user_email).toLowerCase(),a]));
+        accounts=(Array.isArray(base)?base:[]).map(a=>{const activation=map.get(String(a.user_email).toLowerCase());return {...a,activa:activation?.activa===true,activa_desde:activation?.activa_desde||null};});
+        return accounts;
       }
-
-      async function renderAccounts() {
-        const list = $('accountList');
-        list.replaceChildren();
-        const rows = await listAccounts(currentSearch, PAGE_SIZE, pageOffset);
-        if (rows.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'empty';
-          empty.textContent = currentSearch ? 'No se encontraron cuentas.' : 'No hay cuentas registradas.';
-          list.append(empty);
-        } else {
-          for (const account of rows) list.append(createAccountRow(account));
-        }
-
-        $('resultCount').textContent = numberFormat.format(rows.length) + ' cuentas en esta página';
-        $('pageLabel').textContent = 'Página ' + (Math.floor(pageOffset / PAGE_SIZE) + 1);
-        $('previous').disabled = pageOffset === 0;
-        $('next').disabled = rows.length < PAGE_SIZE;
+      function safeAvatar(value){if(typeof value!=='string'||!value.trim())return '';try{const u=new URL(value,location.origin);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}}
+      function queueDate(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('es-DO');}
+      async function changeAccountState(account,next,toggle,state){
+        if(busy)return;toggle.disabled=true;
+        try{await rpc('zronox_activacion_guardar',{p_user_email:account.user_email,p_pagina_id:selectedPage.pagina_id,p_activa:next});notice((next?'Cuenta activada: ':'Cuenta desactivada: ')+account.user_email,true);await refreshAll();}
+        catch(e){notice('No se pudo actualizar la cuenta. '+(e?.message||'Error desconocido.'));toggle.disabled=false;}
       }
-
-      let autoConfig = null;
-      async function refreshAutomatic() {
-        const {data,error}=await client.rpc('zronox_config_obtener'); if(error)throw error; autoConfig=data||null; if(!autoConfig)return;
-        const paused=autoConfig.pausado===true, toggle=$('autoToggle');
-        toggle.textContent=paused?'Pausado':'Activo'; toggle.classList.toggle('paused',paused); toggle.setAttribute('aria-pressed',paused?'true':'false');
-        $('autoReason').textContent=paused?(autoConfig.motivo_pausa||'Pausado manualmente.'):'';
-        $('autoInterval').value=String(autoConfig.intervalo_min??30); $('autoMaxDay').value=String(autoConfig.max_dia??20);
-        $('autoStart').value=String(autoConfig.hora_inicio??6); $('autoEnd').value=String(autoConfig.hora_fin??23); $('autoAge').value=String(autoConfig.max_edad_horas??24);
-        $('autoPublished').textContent=numberFormat.format(Number(autoConfig.publicados_hoy)||0)+' / '+numberFormat.format(Number(autoConfig.max_dia)||20);
-        $('autoLast').textContent=autoConfig.ultimo_publicado?queueDate(autoConfig.ultimo_publicado):'Ninguno';
-        $('autoWindow').textContent=String(autoConfig.hora_inicio)+':00–'+String(autoConfig.hora_fin)+':00 · '+String(autoConfig.zona||'America/Santo_Domingo');
+      function accountNode(a){
+        const row=document.createElement('article');row.className='account';
+        const avatar=document.createElement('img');avatar.className='avatar';avatar.alt='';avatar.loading='lazy';avatar.src=safeAvatar(a.avatar)||'assets/logo-circle.png';avatar.addEventListener('error',()=>{avatar.src='assets/logo-circle.png';},{once:true});
+        const identity=document.createElement('div');identity.className='identity';
+        const name=document.createElement('div');name.className='name';name.textContent=a.user_name||a.user_email||'Cuenta';
+        const email=document.createElement('div');email.className='email';email.textContent=a.user_email||'';
+        const posts=document.createElement('div');posts.className='post-count';posts.textContent=numberFormat.format(Number(a.total_posts)||0)+' posts'+(a.activa&&a.activa_desde?' · Activa desde: '+queueDate(a.activa_desde):'');identity.append(name,email,posts);
+        const area=document.createElement('div');area.className='toggle-area';const state=document.createElement('span');state.className='state-label';state.textContent=a.activa?'Activa':'Inactiva';
+        const toggle=document.createElement('button');toggle.className='switch';toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.activa));toggle.setAttribute('aria-label','Activar '+(a.user_name||a.user_email));toggle.addEventListener('click',()=>changeAccountState(a,!a.activa,toggle,state));area.append(state,toggle);row.append(avatar,identity,area);return row;
       }
-      async function saveAutomatic() {
-        const defs=[['autoInterval',1,1440,'intervalo_min'],['autoMaxDay',1,500,'max_dia'],['autoStart',0,23,'hora_inicio'],['autoEnd',0,23,'hora_fin'],['autoAge',1,720,'max_edad_horas']],v={};
-        for(const [id,min,max,key] of defs){const n=Number($(id).value);if(!Number.isInteger(n)||n<min||n>max){$(id).focus();notice('Valor inválido para '+key+'.');return;}v[key]=n;}
+      async function renderAccounts(){
+        const list=$('accountList');list.replaceChildren();await loadAccounts();
+        if(!accounts.length){const e=document.createElement('div');e.className='empty';e.textContent=currentSearch?'No se encontraron cuentas.':'No hay cuentas registradas.';list.append(e);}
+        else accounts.forEach(a=>list.append(accountNode(a)));
+        $('resultCount').textContent=numberFormat.format(accounts.length)+' cuentas en esta página';
+        $('pageLabel').textContent='Página '+(Math.floor(accountOffset/PAGE_SIZE)+1);
+        $('previous').disabled=accountOffset===0;$('next').disabled=accounts.length<PAGE_SIZE;
+        const all=await rpc('zronox_activaciones_listar',{p_pagina_id:selectedPage.pagina_id});
+        const active=new Set((Array.isArray(all)?all:[]).filter(a=>a.activa).map(a=>String(a.user_email).toLowerCase()));
+        $('activeAccounts').textContent=numberFormat.format(active.size);
+        $('activePosts').textContent=numberFormat.format(accounts.filter(a=>active.has(String(a.user_email).toLowerCase())).reduce((n,a)=>n+(Number(a.total_posts)||0),0));
+      }
+      async function savePage(){
+        const fields=[['autoInterval',1,1440,'intervalo_min'],['autoMaxDay',1,500,'max_dia'],['autoStart',0,23,'hora_inicio'],['autoEnd',0,23,'hora_fin'],['autoAttempts',1,20,'max_intentos'],['autoAge',1,720,'max_edad_horas']],v={};
+        for(const [id,min,max,key] of fields){const n=Number($(id).value);if(!Number.isInteger(n)||n<min||n>max){notice('Valor inválido para '+key+'.');$(id).focus();return;}v[key]=n;}
         if(v.hora_inicio===v.hora_fin){notice('La hora de inicio y la hora de fin no pueden ser iguales.');return;}
         $('saveAuto').disabled=true;
-        try{const {error}=await client.rpc('zronox_config_guardar',{p_pausado:null,p_intervalo_min:v.intervalo_min,p_max_dia:v.max_dia,p_hora_inicio:v.hora_inicio,p_hora_fin:v.hora_fin,p_max_edad_horas:v.max_edad_horas});if(error)throw error;notice('Configuración automática guardada.',true);await refreshAutomatic();}
-        catch(e){notice('No se pudo guardar la configuración. '+(e?.message||'Error desconocido.'));}
+        try{const p=selectedPage;const updated=await rpc('zronox_pagina_guardar',{p_pagina_id:p.pagina_id,p_pausado:p.pausado,p_motivo_pausa:p.motivo_pausa||null,p_intervalo_min:v.intervalo_min,p_max_dia:v.max_dia,p_hora_inicio:v.hora_inicio,p_hora_fin:v.hora_fin,p_max_intentos:v.max_intentos,p_max_edad_horas:v.max_edad_horas});pages=pages.map(x=>x.pagina_id===updated.pagina_id?updated:x);selectedPage=updated;renderTabs();renderPageSettings();notice('Ritmo de '+updated.nombre+' guardado.',true);}
+        catch(e){notice('No se pudo guardar el ritmo. '+(e?.message||'Error desconocido.'));}
         finally{$('saveAuto').disabled=false;}
       }
-      async function toggleAutomatic() {
-        if(!autoConfig)return; $('autoToggle').disabled=true;
-        try{const next=!autoConfig.pausado;const {error}=await client.rpc('zronox_config_guardar',{p_pausado:next,p_intervalo_min:null,p_max_dia:null,p_hora_inicio:null,p_hora_fin:null,p_max_edad_horas:null});if(error)throw error;await refreshAutomatic();notice(next?'ZRONOX quedó pausado.':'ZRONOX quedó activo.',true);}
-        catch(e){notice('No se pudo cambiar el estado automático. '+(e?.message||'Error desconocido.'));}
-        finally{$('autoToggle').disabled=false;}
+      async function togglePage(){
+        const p=selectedPage,next=p.pausado!==true;let reason=null;
+        if(!next){if(!confirm('¿Apagar '+p.nombre+'? La página dejará de procesar publicaciones automáticas.'))return;reason=prompt('Motivo (opcional):','')||null;}
+        $('pageToggle').disabled=true;
+        try{const updated=await rpc('zronox_pagina_guardar',{p_pagina_id:p.pagina_id,p_pausado:!next,p_motivo_pausa:!next?reason:null,p_intervalo_min:p.intervalo_min,p_max_dia:p.max_dia,p_hora_inicio:p.hora_inicio,p_hora_fin:p.hora_fin,p_max_intentos:p.max_intentos,p_max_edad_horas:p.max_edad_horas});pages=pages.map(x=>x.pagina_id===updated.pagina_id?updated:x);selectedPage=updated;renderTabs();renderPageSettings();notice(updated.pausado?'Página '+updated.nombre+' INACTIVA.':'Página '+updated.nombre+' ACTIVA.',true);}
+        catch(e){notice('No se pudo cambiar el estado. '+(e?.message||'Error desconocido.'));}
+        finally{$('pageToggle').disabled=false;}
       }
-
-      async function changeAccountState(account, nextState, toggle, stateLabel) {
-        if (busy) return;
-        busy = true;
-        toggle.disabled = true;
-        clearNotice();
-        try {
-          const { error } = await client.rpc('zronox_set_cuenta', {
-            p_email: account.user_email,
-            p_activa: nextState,
-          });
-          if (error) throw error;
-          notice((nextState ? 'Cuenta activada: ' : 'Cuenta desactivada: ') + account.user_email, true);
-          await Promise.all([refreshCounters(), renderAccounts(), refreshQueue()]);
-        } catch (error) {
-          notice('No se pudo actualizar la cuenta. ' + (error?.message || 'Error desconocido.'));
-          toggle.disabled = false;
-        } finally {
-          busy = false;
-        }
+      async function refreshQueue(){
+        const list=$('queueList');list.replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='Consultando cola…';list.append(loading);
+        try{const rows=await rpc('zronox_cola_listar',{p_pagina_id:selectedPage.pagina_id,p_limite:200});const entries=Array.isArray(rows)?rows:[];const count=s=>entries.filter(e=>e.estado===s).length;
+          $('metricPublished').textContent=numberFormat.format(count('publicado'));$('metricPending').textContent=numberFormat.format(count('pendiente'));$('metricFailed').textContent=numberFormat.format(count('fallido'));
+          list.replaceChildren();if(!entries.length){const e=document.createElement('div');e.className='empty';e.textContent='La cola todavía está vacía.';list.append(e);return;}
+          for(const entry of entries){const item=document.createElement('article');item.className='queue-item';const head=document.createElement('div');head.className='queue-head';const title=document.createElement('div');title.className='queue-title';title.textContent='Post #'+String(entry.post_id??'—');const status=document.createElement('span');status.className='queue-status estado-'+String(entry.estado||'pendiente');status.textContent=entry.estado==='publicado'?'Publicado':entry.estado==='fallido'?'Fallido':'Pendiente';head.append(title,status);item.append(head);const meta=document.createElement('div');meta.className='queue-meta';const parts=[];if(entry.created_at)parts.push('Creado: '+queueDate(entry.created_at));if(entry.publicado_at)parts.push('Publicado: '+queueDate(entry.publicado_at));if(entry.intentos!==undefined)parts.push('Intentos: '+entry.intentos);if(entry.fb_post_id)parts.push('Facebook ID: '+entry.fb_post_id);meta.textContent=parts.join(' · ');item.append(meta);if(entry.error){const er=document.createElement('div');er.className='queue-error';er.textContent='Error: '+entry.error;item.append(er);}list.append(item);}
+        }catch(e){list.replaceChildren();const failed=document.createElement('div');failed.className='empty';failed.textContent='No se pudo cargar la cola. '+(e?.message||'Error desconocido.');list.append(failed);}
       }
-
-      async function invokePublisher(payload) {
-        const { data, error } = await client.functions.invoke('zronox-publicar', { body: payload });
-        if (error) {
-          let detail = null;
-          try {
-            if (error.context && typeof error.context.json === 'function') detail = await error.context.json();
-          } catch {
-            detail = null;
-          }
-          throw new Error(detail?.mensaje || detail?.error || error.message || 'No se pudo contactar el publicador.');
-        }
-        if (!data || data.ok !== true) {
-          throw new Error(data?.mensaje || data?.error || 'El publicador devolvió una respuesta inválida.');
-        }
-        return data;
+      async function refreshAll(){
+        if(busy)return;busy=true;clearNotice();$('accountList').innerHTML='<div class="empty">Actualizando cuentas…</div>';
+        try{await Promise.all([renderAccounts(),refreshQueue()]);}
+        catch(e){notice('No se pudieron cargar los datos. '+(e?.message||'Error desconocido.'));}
+        finally{busy=false;}
       }
-
-      function showPublishResult(message, success = false) {
-        const element = $('publishResult');
-        element.textContent = message;
-        element.classList.toggle('ok', success);
-        element.classList.add('show');
+      async function publishManual(event){
+        event.preventDefault();if(publishing||selectedPage?.pagina_id!==MERKATIK)return;
+        const postId=$('postId').value.trim();if(!/^[0-9]{1,18}$/.test(postId)||/^0+$/.test(postId)){$('publishResult').textContent='Introduce un ID de post válido.';$('publishResult').classList.add('show');return;}
+        if(!confirm('¿Publicar manualmente este post en Merkatik?'))return;
+        publishing=true;$('publishBtn').disabled=true;
+        try{const {data,error}=await client.functions.invoke('zronox-publicar',{body:{post_id:postId}});if(error)throw error;if(!data?.ok)throw new Error(data?.mensaje||data?.error||'Respuesta inválida.');$('publishResult').textContent='Publicado correctamente.';$('publishResult').classList.add('show','ok');$('postId').value='';await refreshQueue();}
+        catch(e){$('publishResult').textContent=e?.message||'No se pudo publicar.';$('publishResult').classList.add('show');}
+        finally{publishing=false;$('publishBtn').disabled=false;}
       }
-
-      function queueDate(value) {
-        if (!value) return '';
-        const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('es-DO');
-      }
-
-      async function refreshQueue() {
-        const list = $('queueList');
-        list.replaceChildren();
-        const loading = document.createElement('div');
-        loading.className = 'empty';
-        loading.textContent = 'Consultando cola…';
-        list.append(loading);
-        try {
-          const result = await invokePublisher({ accion: 'listar' });
-          const entries = Array.isArray(result.entradas) ? result.entradas : [];
-          list.replaceChildren();
-          if (!entries.length) {
-            const empty = document.createElement('div');
-            empty.className = 'empty';
-            empty.textContent = 'La cola todavía está vacía.';
-            list.append(empty);
-            return;
-          }
-
-          for (const entry of entries) {
-            const item = document.createElement('article');
-            item.className = 'queue-item';
-
-            const head = document.createElement('div');
-            head.className = 'queue-head';
-            const title = document.createElement('div');
-            title.className = 'queue-title';
-            title.textContent = 'Post #' + String(entry.post_id ?? '—');
-
-            const status = document.createElement('span');
-            status.className = 'queue-status estado-' + String(entry.estado || 'pendiente');
-            status.textContent = entry.estado === 'publicado' ? 'Publicado'
-              : entry.estado === 'fallido' ? 'Fallido' : 'Pendiente';
-            head.append(title, status);
-            item.append(head);
-
-            const meta = document.createElement('div');
-            meta.className = 'queue-meta';
-            const pieces = [];
-            if (entry.created_at) pieces.push('Creado: ' + queueDate(entry.created_at));
-            if (entry.publicado_at) pieces.push('Publicado: ' + queueDate(entry.publicado_at));
-            if (entry.intentos !== undefined) pieces.push('Intentos: ' + String(entry.intentos));
-            if (entry.fb_post_id) pieces.push('Facebook ID: ' + String(entry.fb_post_id));
-            meta.textContent = pieces.join(' · ');
-            item.append(meta);
-
-            if (entry.error) {
-              const error = document.createElement('div');
-              error.className = 'queue-error';
-              error.textContent = 'Error: ' + String(entry.error);
-              item.append(error);
-            }
-            list.append(item);
-          }
-        } catch (error) {
-          list.replaceChildren();
-          const failed = document.createElement('div');
-          failed.className = 'empty';
-          failed.textContent = 'No se pudo cargar la cola. ' + (error?.message || 'Error desconocido.');
-          list.append(failed);
-        }
-      }
-
-      async function publishTest(event) {
-        event.preventDefault();
-        if (publishing) return;
-        const postId = $('postId').value.trim();
-        if (!/^[0-9]{1,18}$/.test(postId) || /^0+$/.test(postId)) {
-          showPublishResult('Introduce un ID de post válido.', false);
-          return;
-        }
-
-        publishing = true;
-        $('publishBtn').disabled = true;
-        $('refreshQueue').disabled = true;
-        $('publishResult').classList.remove('show', 'ok');
-        try {
-          const result = await invokePublisher({ post_id: postId });
-          showPublishResult('Publicado correctamente. ID de Facebook: ' + String(result.fb_post_id || 'no disponible'), true);
-          $('postId').value = '';
-        } catch (error) {
-          showPublishResult(error?.message || 'No se pudo publicar el post.', false);
-        } finally {
-          publishing = false;
-          $('publishBtn').disabled = false;
-          $('refreshQueue').disabled = false;
-          await refreshQueue();
-        }
-      }
-
-      async function refreshAll() {
-        if (busy) return;
-        busy = true;
-        $('accountList').replaceChildren();
-        const loading = document.createElement('div');
-        loading.className = 'empty';
-        loading.textContent = 'Actualizando cuentas…';
-        $('accountList').append(loading);
-        clearNotice();
-        try {
-          await Promise.all([refreshCounters(), renderAccounts(), refreshAutomatic()]);
-        } catch (error) {
-          notice('No se pudieron cargar las cuentas. ' + (error?.message || 'Error desconocido.'));
-        } finally {
-          busy = false;
-        }
-      }
-
-      $('search').addEventListener('input', () => {
-        window.clearTimeout(searchTimer);
-        searchTimer = window.setTimeout(() => {
-          currentSearch = $('search').value.trim();
-          pageOffset = 0;
-          refreshAll();
-        }, 250);
-      });
-
-      $('previous').addEventListener('click', () => {
-        pageOffset = Math.max(0, pageOffset - PAGE_SIZE);
-        refreshAll();
-      });
-
-      $('next').addEventListener('click', () => {
-        pageOffset += PAGE_SIZE;
-        refreshAll();
-      });
-
-      $('publishForm').addEventListener('submit', publishTest);
-      $('saveAuto').addEventListener('click', saveAutomatic);
-      $('autoToggle').addEventListener('click', toggleAutomatic);
-      $('refreshQueue').addEventListener('click', refreshQueue);
-
-      $('logout').addEventListener('click', async () => {
-        await client.auth.signOut();
-        redirectHome();
-      });
-
-      client.auth.onAuthStateChange((_event, session) => {
-        if (!session) redirectHome();
-      });
-
-      (async () => {
-        const isAdmin = await verifyAdministrator();
-        if (!isAdmin) return;
-        await refreshAll();
-      })();
+      $('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{currentSearch=$('search').value.trim();accountOffset=0;refreshAll();},250);});
+      $('previous').addEventListener('click',()=>{accountOffset=Math.max(0,accountOffset-PAGE_SIZE);refreshAll();});
+      $('next').addEventListener('click',()=>{accountOffset+=PAGE_SIZE;refreshAll();});
+      $('saveAuto').addEventListener('click',savePage);$('pageToggle').addEventListener('click',togglePage);$('refreshQueue').addEventListener('click',refreshQueue);$('publishForm').addEventListener('submit',publishManual);
+      $('logout').addEventListener('click',async()=>{await client.auth.signOut();redirectHome();});
+      client.auth.onAuthStateChange((_event,session)=>{if(!session)redirectHome();});
+      (async()=>{if(!await verifyAdministrator())return;try{await loadPages();await refreshAll();}catch(e){notice('No se pudo iniciar el panel. '+(e?.message||'Error desconocido.'));}})();
     })();
   </script>
 </body>
