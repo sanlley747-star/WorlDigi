@@ -244,7 +244,7 @@
         if(!confirm('¿Publicar manualmente este post en '+targetPage.name+'?'))return;
         publishing=true;$('publishBtn').disabled=true;
         try{const {data,error}=await client.functions.invoke('zronox-publicar',{body:{post_id:postId,pagina_id:targetPage.id}});if(error)throw error;if(!data?.ok)throw new Error(data?.mensaje||data?.error||'Respuesta inválida.');$('publishResult').textContent='Publicado correctamente en '+targetPage.name+'.';$('publishResult').classList.add('show','ok');$('postId').value='';await refreshQueue();}
-        catch(e){$('publishResult').textContent='['+targetPage.name+'] '+(e?.message||'No se pudo publicar.');$('publishResult').classList.add('show');}
+        catch(e){let detail=e?.message||'No se pudo publicar.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=payload?.mensaje||payload?.error||detail;}}catch{}$('publishResult').textContent='['+targetPage.name+'] '+detail;$('publishResult').classList.add('show');}
         finally{publishing=false;$('publishBtn').disabled=false;}
       }
       $('search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{currentSearch=$('search').value.trim();accountOffset=0;refreshAll();},250);});
